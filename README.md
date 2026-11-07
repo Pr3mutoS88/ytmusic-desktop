@@ -1,112 +1,139 @@
 # YT Music Desktop
 
-Lokaler Desktop-Client für YouTube Music (Electron), gebaut für Linux Mint.
+An unofficial desktop client for YouTube Music on Linux, built with Electron.
 
-Version 1.7.0 · © 2026 Maximilian Baumbach · MIT-Lizenz
+**Version 1.8.0** · © 2026 Maximilian Baumbach · [MIT License](LICENSE) · [Deutsch](README.de.md)
 
-## Installieren / Aktualisieren
+> **Disclaimer:** This is an independent, unofficial project. It is not affiliated with,
+> endorsed by, or sponsored by Google LLC or YouTube. "YouTube" and "YouTube Music" are
+> trademarks of Google LLC. The app simply displays the regular YouTube Music website
+> (music.youtube.com) in its own window. It does not block ads, download music, or
+> bypass any paid features.
 
-App vorher über das Tray-Icon → **Beenden** schließen, dann:
+The user interface is currently in German.
+
+## Features
+
+- **Tray app:** lives in the system tray. Clicking the tray icon shows or hides the
+  window; closing or minimizing sends it back to the tray while music keeps playing.
+- **Mini player** (`Ctrl+M`): a small always-on-top window with cover art, title,
+  clickable progress bar and playback controls. Remembers its position.
+- **Track notifications:** a short notification with title, artist and cover on every
+  song change (only while the main window is in the background).
+- **Sleep timer:** 15–90 minutes or "end of current track", with a gentle fade-out.
+- **Pause on suspend:** music pauses when the computer goes to sleep.
+- **Last.fm scrobbling:** follows Last.fm's rules, works offline (queued and sent later).
+- **Media keys** and desktop sound applets via MPRIS.
+- **Autostart:** optionally start hidden in the tray when you log in.
+- **Robust:** crash recovery, offline page with automatic reconnect, crash-safe settings,
+  log file for troubleshooting.
+
+## Installation
+
+### Ready-made package
+
+Download the `.deb` from the [Releases](../../releases) page and install it:
 
 ```bash
-cd ~/Downloads
-unzip -o ytmusic-desktop.zip
-cd ytmusic-desktop
-bash install.sh
+sudo apt install ./ytmusic-desktop_1.8.0_amd64.deb
 ```
 
-Das Skript installiert bei Bedarf Node.js, baut ein `.deb`-Paket, installiert es und
-aktualisiert den Icon-Cache. Die App liegt danach im Startmenü unter **Multimedia**.
-Anmeldung und Einstellungen bleiben bei Updates erhalten.
+An `AppImage` is also provided for other distributions.
 
-Ohne Installation ausprobieren: `npm install && npm start`
+### Build it yourself
 
-## Anmeldung
+Requires Node.js 20 or newer.
 
-Google blockiert Anmeldungen in eingebetteten Browsern. Deshalb:
+```bash
+git clone <repository-url> ytmusic-desktop
+cd ytmusic-desktop
+./build-deb.sh            # builds release/ytmusic-desktop_<version>_amd64.deb
+# or
+bash install.sh           # builds and installs in one step (Linux Mint / Ubuntu / Debian)
+```
 
-1. In **Firefox** auf music.youtube.com anmelden.
-2. In der App **Konto → Anmeldung aus Firefox übernehmen** (Menü mit `Alt` einblenden,
-   auch im Tray-Menü).
+Try it without installing: `npm install && npm start`
 
-Kopiert werden nur die YouTube-/Google-Cookies, kein Passwort. Meldet Google die App
-später ab, erscheint eine Benachrichtigung – ein Klick darauf führt durch die Neuanmeldung.
+## Signing in – and what the app does
 
-## Funktionen
+Google blocks sign-ins inside embedded browsers ("This browser or app may not be
+secure"). The app therefore offers a transparent workaround:
 
-- **Tray-Betrieb:** Die App lebt im Systembereich; Klick aufs Symbol blendet das Fenster
-  ein/aus, Schließen und Minimieren schicken sie in den Tray. Optional zusätzlich in der
-  Taskleiste (**Einstellungen**).
-- **Mini-Player** (`Strg+M` oder Tray-Menü): kleines, immer obenliegendes Fenster mit
-  Cover, Titel, Fortschrittsbalken (anklickbar) und Steuerung. Frei verschiebbar, die
-  Position wird gemerkt. Klick aufs Cover öffnet das Hauptfenster.
-- **Sleep-Timer** (Tray-Menü oder **Wiedergabe**): 15–90 Minuten oder „Ende des aktuellen
-  Titels“. Die Musik wird sanft ausgeblendet und pausiert.
-- **Benachrichtigung** mit Titel, Interpret und Cover bei jedem Songwechsel (nur wenn das
-  Fenster im Hintergrund ist).
-- **Pause bei Standby:** Beim Zuklappen/Ruhezustand pausiert die Musik.
-- **Last.fm-Scrobbling** (siehe unten).
-- **Autostart:** optional beim Anmelden still im Tray starten.
-- Medientasten und Cinnamon-Soundapplet über MPRIS, Offline-Hinweis mit automatischem
-  Neuladen, Fenstergröße/-position und Zoom werden gespeichert.
+1. Sign in to music.youtube.com in **Firefox** as usual.
+2. In the app choose **Konto → Anmeldung aus Firefox übernehmen**
+   (press `Alt` to show the menu; also available in the tray menu).
+
+What happens exactly:
+
+- The app reads a **copy** of Firefox's `cookies.sqlite` from your own home directory.
+- Only cookies for `youtube.com` and `google.*` are copied into the app's own browser
+  session. Your password is never read or stored.
+- **Nothing is sent anywhere.** Everything stays on your computer.
+- The sign-in window identifies itself as Firefox to Google so that the regular sign-in
+  page can be shown at all.
+
+You can sign out at any time with **Konto → Abmelden**, which deletes the app's session.
+If Google signs the app out later, a notification guides you through signing in again.
 
 ## Last.fm
 
-1. Kostenloses API-Konto anlegen: <https://www.last.fm/api/account/create>
-   (Anwendungsname z. B. „YT Music Desktop“, restliche Felder leer lassen).
-2. In der App **Konto → Last.fm-Scrobbling einrichten …**, API-Key und Shared Secret
-   eintragen, **Mit Last.fm verbinden**, im Browser erlauben, **Verbindung abschließen**.
+1. Create a free API account: <https://www.last.fm/api/account/create>
+   (any application name, other fields can stay empty).
+2. In the app open **Konto → Last.fm-Scrobbling einrichten …**, enter API key and shared
+   secret, click **Mit Last.fm verbinden**, allow access in the browser, then click
+   **Verbindung abschließen**.
 
-Gescrobbelt wird nach den Last.fm-Regeln: Titel länger als 30 Sekunden, mindestens zur
-Hälfte (höchstens 4 Minuten) gehört. Werbung wird ignoriert. Offline gehörte Titel werden
-nachgereicht, solange die App läuft.
+A track is scrobbled once it is longer than 30 seconds and has been played for at least
+half its length (or 4 minutes). Ads are ignored. The shared secret and session key are
+encrypted with the system keyring (GNOME Keyring / KWallet) when available.
 
-## Stabilität & Fehlersuche
+## Keyboard shortcuts
 
-- Einstellungen werden ausfallsicher gespeichert (mit automatischer Sicherungskopie).
-- Stürzt die YouTube-Music-Seite ab, lädt die App sie selbst neu; hängt sie, bietet sie
-  das Neuladen an.
-- Last.fm-Secret und -Sitzungsschlüssel liegen verschlüsselt im System-Schlüsselbund.
-- Unerwartete Fehler landen im Protokoll statt die App zu beenden:
-  **Hilfe → Protokoll öffnen** (`~/.config/YT Music Desktop/logs/main.log`).
-
-## Tastenkürzel
-
-| Kürzel | Aktion |
+| Shortcut | Action |
 |---|---|
-| `Strg+Shift+P` | Play / Pause |
-| `Strg+Shift+N` | Nächster Titel |
-| `Strg+Shift+B` | Vorheriger Titel |
-| `Strg+M` | Mini-Player ein/aus |
-| `Alt+←` / `Alt+→` | Zurück / Vor |
-| `Strg+H` | Startseite |
-| `Strg++` / `Strg+-` / `Strg+0` | Zoom |
-| `Strg+Q` | Beenden |
+| `Ctrl+Shift+P` | Play / pause |
+| `Ctrl+Shift+N` | Next track |
+| `Ctrl+Shift+B` | Previous track |
+| `Ctrl+M` | Toggle mini player |
+| `Alt+←` / `Alt+→` | Back / forward |
+| `Ctrl+H` | Home |
+| `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom |
+| `Ctrl+Q` | Quit |
 
-## Projektaufbau
+## Troubleshooting
+
+- **Log file:** menu **Hilfe → Protokoll öffnen**
+  (`~/.config/YT Music Desktop/logs/main.log`)
+- **Settings folder:** `~/.config/YT Music Desktop/`
+- **Icon not updated after an update:** `sudo gtk-update-icon-cache -f /usr/share/icons/hicolor`,
+  then log out and back in.
+
+## Development
 
 ```
 src/
-  main.js                 Einstiegspunkt
-  login-preload.js        Firefox-Tarnung im Anmeldefenster
-  lib/                    Logik, ein Modul pro Thema (Übersicht im Kopf von main.js)
-  windows/mini/           Mini-Player-Oberfläche
-  windows/lastfm/         Last.fm-Einstellungen
-build/                    App-Icons
-install.sh                Bauen + Installieren
-test/                     automatische Tests (nachgebautes Electron)
+  main.js              entry point
+  login-preload.js     sign-in window adjustments
+  lib/                 one module per topic (overview at the top of main.js)
+  windows/mini/        mini player UI
+  windows/lastfm/      Last.fm settings UI
+build/                 app icons
+test/                  automated tests with a mocked Electron
+.github/workflows/     CI tests and release builds
 ```
 
-Tests ausführen: `npm test` – prüft u. a. Menüs, Benachrichtigungen, Sleep-Timer,
-Mini-Player, Last.fm-Regeln, Absturz-Erholung und ausfallsicheres Speichern.
+- `npm test` runs the test suite (no display or Electron download needed).
+- Pushing a tag like `v1.8.0` builds the `.deb` and `AppImage` on GitHub and attaches them
+  to a release. The tag must match the version in `package.json`.
 
-Der Ordner ist ein Git-Repository. `git log` zeigt die Versionsgeschichte, mit
-`git diff` siehst du eigene Änderungen. (Git ggf. installieren: `sudo apt install git`)
-
-## Deinstallation
+## Uninstall
 
 ```bash
 sudo apt remove ytmusic-desktop
 rm -f ~/.config/autostart/ytmusic-desktop.desktop
-rm -rf ~/.config/"YT Music Desktop"   # optional: Anmeldung & Einstellungen löschen
+rm -rf ~/.config/"YT Music Desktop"   # optional: remove session and settings
 ```
+
+## License
+
+[MIT](LICENSE) © 2026 Maximilian Baumbach

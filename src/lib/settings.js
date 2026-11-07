@@ -35,10 +35,22 @@ const file = () => path.join(app.getPath('userData'), 'settings.json');
 
 // ---------------------------------------------------------------------------
 // Verschlüsselung der Geheimnisse
+//
+// Electron 45 verlangt die asynchrone safeStorage-Schnittstelle (die synchrone
+// entfällt in Electron 46). Damit das Speichern trotzdem synchron bleiben kann
+// (auch beim Beenden), wird zu jedem Geheimnis die fertig verschlüsselte Form
+// vorgehalten und bei Änderungen im Hintergrund neu berechnet.
 // ---------------------------------------------------------------------------
-function canEncrypt() {
+let encryptionReady = false;               // echte Verschlüsselung verfügbar?
+const stored = { apiSecret: '', sessionKey: '' }; // so wie es auf die Platte kommt
+const pending = new Set();                 // Felder, deren Verschlüsselung noch läuft
+
+async function detectEncryption() {
   try {
-    if (!safeStorage.isEncryptionAvailable()) return false;
+    const available = typeof safeStorage.isAsyncEncryptionAvailable === 'function'
+      ? await safeStorage.isAsyncEncryptionAvailable()
+      : safeStorage.isEncryptionAvailable();
+    if (!available) return false;
     // "basic_text" ist unter Linux nur ein fester Schlüssel – kein echter Schutz
     const backend = typeof safeStorage.getSelectedStorageBackend === 'function'
       ? safeStorage.getSelectedStorageBackend() : 'unknown';
@@ -48,29 +60,69 @@ function canEncrypt() {
   }
 }
 
-function encrypt(value) {
-  if (!value || !canEncrypt()) return value;
-  try { return { enc: safeStorage.encryptString(value).toString('base64') }; } catch { return value; }
+async function encryptValue(plain) {
+  const buf = typeof safeStorage.encryptStringAsync === 'function'
+    ? await safeStorage.encryptStringAsync(plain)
+    : safeStorage.encryptString(plain);
+  return { enc: Buffer.from(buf).toString('base64') };
 }
 
-function decrypt(value) {
-  if (value && typeof value === 'object' && value.enc) {
-    try { return safeStorage.decryptString(Buffer.from(value.enc, 'base64')); } catch (err) {
-      log.warn('Last.fm-Schlüssel konnte nicht entschlüsselt werden', err.message);
-      return '';
+async function decryptValue(value) {
+  if (!(value && typeof value === 'object' && value.enc)) return typeof value === 'string' ? value : '';
+  try {
+    const buf = Buffer.from(value.enc, 'base64');
+    if (typeof safeStorage.decryptStringAsync === 'function') {
+      const res = await safeStorage.decryptStringAsync(buf);
+      return typeof res === 'string' ? res : (res && res.result) || '';
     }
+    return safeStorage.decryptString(buf);
+  } catch (err) {
+    log.warn('Last.fm-Schlüssel konnte nicht entschlüsselt werden', err.message);
+    return '';
   }
-  return typeof value === 'string' ? value : '';
+}
+
+// Verschlüsselte Form eines Geheimnisses im Hintergrund aktualisieren
+function refreshStored(field) {
+  const plain = data.lastfm[field] || '';
+  if (!plain || !encryptionReady) {
+    stored[field] = plain; // leer, oder Verschlüsselung nicht verfügbar
+    pending.delete(field);
+    return;
+  }
+  pending.add(field);
+  encryptValue(plain)
+    .then((enc) => {
+      if (data.lastfm[field] !== plain) return; // inzwischen erneut geändert
+      stored[field] = enc;
+      pending.delete(field);
+      save();
+    })
+    .catch((err) => {
+      log.warn('Verschlüsselung fehlgeschlagen, speichere unverschlüsselt', err.message);
+      stored[field] = plain;
+      pending.delete(field);
+      save();
+    });
 }
 
 // ---------------------------------------------------------------------------
 // Laden / Speichern
 // ---------------------------------------------------------------------------
-function load() {
+async function load() {
+  encryptionReady = await detectEncryption();
   const saved = readJson(file(), {}) || {};
   const lf = { ...DEFAULTS.lastfm, ...(saved.lastfm || {}) };
-  for (const k of SECRET_FIELDS) lf[k] = decrypt(lf[k]);
+  for (const k of SECRET_FIELDS) {
+    const raw = lf[k];
+    lf[k] = await decryptValue(raw);
+    stored[k] = raw && typeof raw === 'object' ? raw : lf[k];
+  }
   data = { ...structuredClone(DEFAULTS), ...saved, lastfm: lf };
+  // Bisher unverschlüsselt gespeicherte Geheimnisse jetzt verschlüsseln
+  for (const k of SECRET_FIELDS) {
+    if (typeof stored[k] === 'string' && stored[k]) refreshStored(k);
+  }
 }
 
 let saveTimer = null;
@@ -83,7 +135,10 @@ function saveNow() {
   clearTimeout(saveTimer);
   saveTimer = null;
   const out = { ...data, lastfm: { ...data.lastfm } };
-  for (const k of SECRET_FIELDS) out.lastfm[k] = encrypt(out.lastfm[k]);
+  // Immer die vorgehaltene Plattenform schreiben: Läuft eine Verschlüsselung
+  // noch, bleibt der bisherige Stand stehen – nie der neue Klartext. Nach
+  // Abschluss speichert refreshStored() selbst erneut.
+  for (const k of SECRET_FIELDS) out.lastfm[k] = stored[k];
   try {
     writeJson(file(), out);
   } catch (err) {
@@ -102,6 +157,7 @@ function lastfm() { return data.lastfm; }
 
 function setLastfm(patch) {
   data.lastfm = { ...data.lastfm, ...patch };
+  for (const k of SECRET_FIELDS) if (k in patch) refreshStored(k);
   save();
 }
 

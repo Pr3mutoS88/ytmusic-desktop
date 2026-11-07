@@ -40,8 +40,10 @@ finally:
 
 function findFirefoxCookieDbs() {
   const home = os.homedir();
+  const xdgConfig = process.env.XDG_CONFIG_HOME || path.join(home, '.config');
   const roots = [
     path.join(home, '.mozilla', 'firefox'),
+    path.join(xdgConfig, 'mozilla', 'firefox'), // neuere Firefox-Versionen (XDG-Pfad)
     path.join(home, 'snap', 'firefox', 'common', '.mozilla', 'firefox'),
     path.join(home, '.var', 'app', 'org.mozilla.firefox', '.mozilla', 'firefox'),
     path.join(home, '.librewolf')

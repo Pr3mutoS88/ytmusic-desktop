@@ -116,6 +116,11 @@ const flush = () => new Promise(r => setTimeout(r, 120));
   console.log('LOGOUT WARNING:', global.__log.filter(l => l.startsWith('notify')).join(' / '));
   assert(global.__log.some(l => l.startsWith('notify Von YouTube abgemeldet')));
 
+  // 9) Firefox-Kennung folgt dem Release-Rhythmus
+  const { currentFirefoxVersion } = require(SRC + '/lib/constants');
+  assert.strictEqual(currentFirefoxVersion(Date.UTC(2025, 10, 11)), '145.0'); // echtes Firefox 145
+  console.log('FIREFOX version formula: ok');
+
   console.log('\nALL TESTS PASSED');
   process.exit(0);
 })().catch(err => { console.error('TEST FAILED:', err); process.exit(1); });

@@ -64,10 +64,10 @@ if (!app.requestSingleInstanceLock()) {
     if (details.reason !== 'clean-exit') log.warn('Hilfsprozess beendet', details);
   });
 
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     log.info(`Start YT Music Desktop ${app.getVersion()} (Electron ${process.versions.electron})`);
     nativeTheme.themeSource = 'light'; // Cookie-/Login-Seiten hell; YT Music bleibt dunkel
-    settings.load();
+    await settings.load();
     configureSession();
 
     menu.init();

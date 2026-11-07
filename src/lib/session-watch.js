@@ -9,6 +9,9 @@ const { getSession } = require('./session');
 const { LOGIN_COOKIES } = require('./constants');
 const { notify } = require('./notifications');
 
+// Ursachen, bei denen ein Cookie wirklich verschwindet. Erneuerungen durch Google
+// ("overwrite", seit Electron 41 auch "inserted-…-overwrite") gehören nicht dazu.
+// Ob tatsächlich abgemeldet wurde, prüft check() danach ohnehin noch einmal.
 const LOGOUT_CAUSES = new Set(['explicit', 'expired', 'evicted', 'expired-overwrite']);
 let checkTimer = null;
 let warned = false;

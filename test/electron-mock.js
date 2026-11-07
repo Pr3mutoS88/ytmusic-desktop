@@ -21,5 +21,5 @@ module.exports = {
   ipcMain:{ handle:(c,f)=>ipcHandlers[c]=f, on:(c,f)=>ipcListeners[c]=f, _h:ipcHandlers, _l:ipcListeners },
   powerMonitor: new EventEmitter(),
   net:{ fetch: async (url, opts) => { log('net', (opts&&opts.body)||url); if (global.__offline) throw new Error('offline'); return { ok:true, json: async () => global.__lfResp || {} }; } },
-  contextBridge:{}, webFrame:{}, safeStorage:{ isEncryptionAvailable:()=>true, getSelectedStorageBackend:()=>'gnome_libsecret', encryptString:(t)=>Buffer.from('ENC:'+t), decryptString:(b)=>b.toString().replace(/^ENC:/,'') }, shell:{ openExternal:(u)=>log('open',u), openPath:(p)=>log('openPath',p) }
+  contextBridge:{}, webFrame:{}, safeStorage:{ isAsyncEncryptionAvailable:async()=>true, getSelectedStorageBackend:()=>'gnome_libsecret', encryptStringAsync:async(t)=>Buffer.from('ENC:'+t), decryptStringAsync:async(b)=>({ shouldReEncrypt:false, result:b.toString().replace(/^ENC:/,'') }) }, shell:{ openExternal:(u)=>log('open',u), openPath:(p)=>log('openPath',p) }
 };

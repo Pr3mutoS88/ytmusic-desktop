@@ -1,0 +1,29 @@
+# Changelog
+
+## 1.8.0 – 2026-11-07
+
+- Updated to Electron 45 (Electron 39 is end-of-life and no longer receives security fixes)
+- Secrets now use the asynchronous `safeStorage` API; plain-text secrets from older
+  versions are encrypted automatically
+- Sign-in window reports a current Firefox version instead of a fixed, aging one
+- Firefox import also finds profiles in the new XDG location (`~/.config/mozilla/firefox`)
+- `.deb` now depends on `python3` (needed for the Firefox import)
+- Linux-only build targets; `build-deb.sh` builds a release package with checksum
+- GitHub Actions: tests on every push, `.deb` + AppImage on every version tag
+- README in English and German, with disclaimer and a transparent description of the sign-in
+
+## 1.7.0
+
+- Crash-safe settings with automatic backup; log file; crash and hang recovery
+- Last.fm: scrobble at threshold, persistent offline queue, encrypted secrets
+- Automated tests (`npm test`)
+
+## 1.6.x
+
+- Mini player, sleep timer, pause on suspend, sign-out warning, Last.fm scrobbling
+- Code split into modules; tray-only mode; single dock icon
+
+## 1.0 – 1.5
+
+- Electron client with sign-in via Firefox, tray, track notifications, autostart,
+  zoom memory, offline page, about dialog

@@ -53,7 +53,15 @@ const CHROME_UA =
 const SEC_CH_UA =
   `"Chromium";v="${chromeMajor}", "Google Chrome";v="${chromeMajor}", "Not?A_Brand";v="99"`;
 
-const FIREFOX_VERSION = '145.0';
+// Firefox erscheint alle 4 Wochen in einer neuen Hauptversion. Statt einer fest
+// eingetragenen (und mit der Zeit verdächtig alten) Nummer wird die aktuelle
+// aus dem Datum berechnet. Bezugspunkt: Firefox 132 am 29.10.2024.
+function currentFirefoxVersion(now = Date.now()) {
+  const base = Date.UTC(2024, 9, 29);
+  const cycles = Math.floor((now - base) / (28 * 24 * 3600 * 1000));
+  return `${Math.max(132, 132 + cycles)}.0`;
+}
+const FIREFOX_VERSION = currentFirefoxVersion();
 const firefoxPlatform =
   process.platform === 'darwin' ? 'Macintosh; Intel Mac OS X 10.15'
   : process.platform === 'win32' ? 'Windows NT 10.0; Win64; x64'
@@ -65,5 +73,5 @@ const ICON_PATH = path.join(__dirname, '..', '..', 'build', 'icon.png');
 
 module.exports = {
   HOME_URL, LOGIN_URL, PARTITION, INTERNAL_HOSTS, DARK_NATIVE_HOSTS, LOGIN_COOKIES,
-  COPYRIGHT, CHROME_UA, SEC_CH_UA, FIREFOX_UA, ICON_PATH
+  COPYRIGHT, CHROME_UA, SEC_CH_UA, FIREFOX_UA, ICON_PATH, currentFirefoxVersion
 };

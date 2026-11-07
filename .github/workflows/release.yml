@@ -1,0 +1,42 @@
+name: Release
+
+# Baut bei jedem Versions-Tag (z. B. v1.8.0) ein .deb und ein AppImage
+# und hängt beides an ein GitHub-Release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Versionsnummer prüfen
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          PKG="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$PKG" ]; then
+            echo "Tag v$TAG passt nicht zu package.json ($PKG)"; exit 1
+          fi
+      - name: Abhängigkeiten
+        run: npm install --no-audit --no-fund
+      - name: Tests
+        run: npm test
+      - name: Pakete bauen
+        run: npx electron-builder --linux deb AppImage --publish never
+      - name: Prüfsummen
+        run: cd dist && sha256sum *.deb *.AppImage > SHA256SUMS.txt
+      - name: Release veröffentlichen
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.deb
+            dist/*.AppImage
+            dist/SHA256SUMS.txt
+          generate_release_notes: true

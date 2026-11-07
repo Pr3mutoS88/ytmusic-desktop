@@ -53,13 +53,19 @@ fi
 
 echo
 echo "==> Installiere Abhängigkeiten (npm install) …"
-npm install
+npm install --no-audit --no-fund
+
+echo
+echo "==> Führe Tests aus …"
+npm test
 
 echo
 echo "==> Baue .deb-Paket (das dauert ein paar Minuten) …"
 npm run dist:deb
 
-DEB="$(ls -t dist/*.deb 2>/dev/null | head -n1)"
+VERSION="$(node -p "require('./package.json').version")"
+DEB="dist/ytmusic-desktop_${VERSION}_amd64.deb"
+[ -f "$DEB" ] || DEB="$(ls -t dist/*.deb 2>/dev/null | head -n1)"
 if [ -z "$DEB" ]; then
   echo "!! Kein .deb in dist/ gefunden."
   pause_and_exit 1

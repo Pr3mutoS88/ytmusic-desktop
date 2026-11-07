@@ -35,14 +35,28 @@ const settings = require(SRC + '/lib/settings');
   await e.ipcMain._h['lastfm:start'](ev, 'KEY', 'SECRET');
   global.__lfResp = { session: { key: 'SK123', name: 'max' } };
   await e.ipcMain._h['lastfm:finish'](ev);
+  await flush(); // Verschlüsselung läuft asynchron
   settings.saveNow();
   const disk = JSON.parse(fs.readFileSync(path.join(DIR, 'settings.json'), 'utf8'));
   assert(disk.lastfm.apiSecret.enc && disk.lastfm.sessionKey.enc, 'secrets encrypted');
   assert(!JSON.stringify(disk).includes('SK123') && !JSON.stringify(disk).includes('"SECRET"'));
   const mode = (fs.statSync(path.join(DIR, 'settings.json')).mode & 0o777).toString(8);
-  settings.load();
+  await settings.load();
   assert.strictEqual(settings.lastfm().sessionKey, 'SK123', 'decrypts on load');
   console.log('2 Last.fm-Schlüssel verschlüsselt gespeichert, Rechte', mode, ': ok');
+
+  // 2b) Klartext-Schlüssel einer älteren Version werden beim Laden verschlüsselt
+  const legacy = JSON.parse(fs.readFileSync(path.join(DIR, 'settings.json'), 'utf8'));
+  legacy.lastfm.sessionKey = 'ALT-KLARTEXT';
+  fs.writeFileSync(path.join(DIR, 'settings.json'), JSON.stringify(legacy));
+  await settings.load();
+  assert.strictEqual(settings.lastfm().sessionKey, 'ALT-KLARTEXT');
+  await flush(500);
+  const migrated = fs.readFileSync(path.join(DIR, 'settings.json'), 'utf8');
+  assert(!migrated.includes('ALT-KLARTEXT') && JSON.parse(migrated).lastfm.sessionKey.enc, 'migrated to encrypted');
+  settings.setLastfm({ sessionKey: 'SK123' });
+  await flush(500);
+  console.log('2b Klartext-Schlüssel älterer Versionen werden verschlüsselt: ok');
 
   // 3) Scrobble an der Schwelle – ohne Titelwechsel
   global.__log = [];

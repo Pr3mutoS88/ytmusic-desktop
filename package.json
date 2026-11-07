@@ -1,8 +1,8 @@
 {
   "name": "ytmusic-desktop",
   "productName": "YT Music Desktop",
-  "version": "1.7.0",
-  "description": "Lokaler Desktop-Client für YouTube Music mit Anmeldung über das Google-Webinterface",
+  "version": "1.8.0",
+  "description": "Inoffizieller Desktop-Client für YouTube Music unter Linux / Unofficial YouTube Music desktop client for Linux",
   "main": "src/main.js",
   "homepage": "https://music.youtube.com",
   "desktopName": "ytmusic-desktop.desktop",
@@ -14,15 +14,13 @@
   "scripts": {
     "start": "electron .",
     "test": "node test/run.js",
-    "dist": "electron-builder",
-    "dist:linux": "electron-builder --linux",
+    "dist": "electron-builder --linux",
     "dist:deb": "electron-builder --linux deb",
-    "dist:win": "electron-builder --win",
-    "dist:mac": "electron-builder --mac"
+    "dist:appimage": "electron-builder --linux AppImage"
   },
   "devDependencies": {
-    "electron": "^39.0.0",
-    "electron-builder": "^26.0.0"
+    "electron": "^45.0.0",
+    "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "local.ytmusic.desktop",
@@ -62,24 +60,18 @@
         "libnotify4",
         "libxtst6",
         "libnss3",
-        "libsecret-1-0"
-      ]
-    },
-    "win": {
-      "target": [
-        "nsis"
-      ]
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true
-    },
-    "mac": {
-      "target": [
-        "dmg"
+        "libsecret-1-0",
+        "python3"
       ],
-      "category": "public.app-category.music"
+      "recommends": [
+        "firefox | firefox-esr"
+      ]
     },
-    "copyright": "Copyright © 2026 Maximilian Baumbach"
+    "copyright": "Copyright © 2026 Maximilian Baumbach",
+    "artifactName": "${name}_${version}_${arch}.${ext}",
+    "publish": null
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
