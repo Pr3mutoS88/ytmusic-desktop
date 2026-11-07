@@ -1,7 +1,7 @@
 {
   "name": "ytmusic-desktop",
   "productName": "YT Music Desktop",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Lokaler Desktop-Client für YouTube Music mit Anmeldung über das Google-Webinterface",
   "main": "src/main.js",
   "homepage": "https://music.youtube.com",
@@ -51,7 +51,8 @@
         "entry": {
           "Name": "YT Music Desktop",
           "Comment": "YouTube Music als Desktop-App – © 2026 Maximilian Baumbach",
-          "Keywords": "music;youtube;player;"
+          "Keywords": "music;youtube;player;",
+          "StartupWMClass": "YT Music Desktop"
         }
       }
     },

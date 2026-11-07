@@ -30,10 +30,10 @@ const { CHROME_UA } = require('./lib/constants');
 
 app.userAgentFallback = CHROME_UA;
 
-// Fester Fenster-/Programmname, damit Cinnamon das laufende Fenster dem
-// Startmenü-Eintrag zuordnet (sonst zwei Symbole in der Leiste)
+// Das Fenster meldet sich unter der Fensterklasse "YT Music Desktop" (aus dem
+// Produktnamen). Der Starter (.desktop) trägt dieselbe StartupWMClass, damit
+// Docks wie Plank und die Cinnamon-Leiste Fenster und Starter zusammenführen.
 if (process.platform === 'linux') {
-  app.commandLine.appendSwitch('class', 'ytmusic-desktop');
   try { app.setDesktopName('ytmusic-desktop.desktop'); } catch { /* ältere Electron-Version */ }
 }
 

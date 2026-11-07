@@ -223,6 +223,13 @@ function createWindow({ show } = {}) {
 
   ['resize', 'move'].forEach((ev) => w.on(ev, saveWindowState));
 
+  // Unter Linux wird skipTaskbar beim Erstellen ignoriert – nach jedem Anzeigen setzen
+  w.on('show', () => {
+    const skip = !settings.get('showInTaskbar');
+    w.setSkipTaskbar(skip);
+    setTimeout(() => { if (!w.isDestroyed()) w.setSkipTaskbar(skip); }, 300);
+  });
+
   // Ohne Taskleisten-Eintrag wäre ein minimiertes Fenster unauffindbar → in den Tray
   w.on('minimize', (e) => {
     if (!settings.get('showInTaskbar') && ctx.tray) {

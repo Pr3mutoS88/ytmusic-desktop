@@ -2,7 +2,7 @@
 
 Lokaler Desktop-Client für YouTube Music (Electron), gebaut für Linux Mint.
 
-Version 1.6.0 · © 2026 Maximilian Baumbach · MIT-Lizenz
+Version 1.6.1 · © 2026 Maximilian Baumbach · MIT-Lizenz
 
 ## Installieren / Aktualisieren
 
