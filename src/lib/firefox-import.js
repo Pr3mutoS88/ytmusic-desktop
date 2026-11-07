@@ -16,6 +16,7 @@ const ctx = require('./context');
 const settings = require('./settings');
 const { getSession } = require('./session');
 const { LOGIN_COOKIES } = require('./constants');
+const log = require('./log');
 
 const COOKIE_READER = `
 import sqlite3, shutil, tempfile, os, sys, json, re
@@ -64,10 +65,17 @@ function findFirefoxCookieDbs() {
 
 function readFirefoxCookies(db) {
   return new Promise((resolve, reject) => {
-    execFile('python3', ['-I', '-c', COOKIE_READER, db], { maxBuffer: 32 * 1024 * 1024 },
+    execFile('python3', ['-I', '-c', COOKIE_READER, db], { maxBuffer: 32 * 1024 * 1024, timeout: 20000 },
       (err, stdout, stderr) => {
-        if (err) return reject(new Error(stderr || err.message));
-        try { resolve(JSON.parse(stdout)); } catch (e) { reject(e); }
+        if (err) {
+          log.error('Firefox-Import fehlgeschlagen', err.message, stderr);
+          if (err.code === 'ENOENT') {
+            return reject(new Error('Python 3 ist nicht installiert. Bitte im Terminal ausführen:\n\nsudo apt install python3'));
+          }
+          if (err.killed) return reject(new Error('Das Auslesen von Firefox hat zu lange gedauert. Bitte erneut versuchen.'));
+          return reject(new Error('Die Firefox-Cookies konnten nicht gelesen werden. Details stehen im Protokoll (Hilfe → Protokoll öffnen).'));
+        }
+        try { resolve(JSON.parse(stdout)); } catch (e) { reject(new Error('Unerwartete Antwort beim Lesen der Firefox-Cookies.')); }
       });
   });
 }
@@ -78,7 +86,19 @@ function parent() {
   return ctx.mainWindow && !ctx.mainWindow.isDestroyed() ? ctx.mainWindow : undefined;
 }
 
+let importing = false;
+
 async function importFromFirefox() {
+  if (importing) return false; // Doppelklick im Menü
+  importing = true;
+  try {
+    return await doImport();
+  } finally {
+    importing = false;
+  }
+}
+
+async function doImport() {
   const { showWindow, goHome } = require('./window');
 
   const dbs = findFirefoxCookieDbs();
@@ -117,6 +137,7 @@ async function importFromFirefox() {
   const ses = getSession();
   const now = Date.now() / 1000;
   let ok = 0;
+  let failed = 0;
   for (const c of cookies) {
     let exp = Number(c.expiry) || 0;
     if (exp > 1e11) exp = exp / 1000; // neuere Firefox-Versionen speichern Millisekunden
@@ -139,8 +160,9 @@ async function importFromFirefox() {
     if (c.host.startsWith('.') && !c.name.startsWith('__Host-')) details.domain = c.host;
     if (exp) details.expirationDate = exp;
 
-    try { await ses.cookies.set(details); ok++; } catch { /* einzelne Cookies dürfen scheitern */ }
+    try { await ses.cookies.set(details); ok++; } catch { failed++; }
   }
+  log.info(`Firefox-Import: ${ok} Cookies übernommen, ${failed} übersprungen (Profil ${used.profile})`);
   await ses.cookies.flushStore();
   settings.set('wasLoggedIn', true);
 

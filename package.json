@@ -1,7 +1,7 @@
 {
   "name": "ytmusic-desktop",
   "productName": "YT Music Desktop",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "description": "Lokaler Desktop-Client für YouTube Music mit Anmeldung über das Google-Webinterface",
   "main": "src/main.js",
   "homepage": "https://music.youtube.com",
@@ -13,6 +13,7 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
+    "test": "node test/run.js",
     "dist": "electron-builder",
     "dist:linux": "electron-builder --linux",
     "dist:deb": "electron-builder --linux deb",

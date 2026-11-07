@@ -9,11 +9,14 @@
 // Für die Anbindung braucht man ein eigenes, kostenloses Last.fm-API-Konto
 // (API-Key + Secret): https://www.last.fm/api/account/create
 
-const { BrowserWindow, ipcMain, net, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, net, shell } = require('electron');
 const crypto = require('crypto');
 const path = require('path');
 const ctx = require('./context');
 const settings = require('./settings');
+const log = require('./log');
+const { readJson, writeJson } = require('./storage');
+const { notify } = require('./notifications');
 const { appIcon } = require('./util');
 
 const API = 'https://ws.audioscrobbler.com/2.0/';
@@ -36,9 +39,11 @@ async function call(method, params = {}, { post = false, signed = true } = {}) {
   p.format = 'json';
   const body = new URLSearchParams(p).toString();
 
+  // Ohne Antwort nach 15 s abbrechen, damit nichts hängen bleibt
+  const signal = AbortSignal.timeout(15000);
   const res = post
-    ? await net.fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body })
-    : await net.fetch(`${API}?${body}`);
+    ? await net.fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body, signal })
+    : await net.fetch(`${API}?${body}`, { signal });
   const json = await res.json().catch(() => ({}));
   if (json.error) {
     const err = new Error(json.message || `Last.fm-Fehler ${json.error}`);
@@ -92,10 +97,29 @@ function setEnabled(enabled) {
 
 // ---------------------------------------------------------------------------
 // Scrobbeln
+//
+// Ein Titel wird gescrobbelt, sobald die Hör-Schwelle erreicht ist – nicht erst
+// beim nächsten Titel. So geht nichts verloren, wenn du pausierst oder die App
+// beendest. Nicht gesendete Scrobbles (z. B. offline) liegen in einer
+// Warteschlange auf der Platte und werden regelmäßig nachgereicht.
 // ---------------------------------------------------------------------------
-let current = null;      // { title, artist, album, duration, startedAt, listened }
+const RETRY_MS = 5 * 60000;
+const queueFile = () => path.join(app.getPath('userData'), 'lastfm-queue.json');
+
+let current = null;      // { title, artist, album, duration, startedAt, listened, scrobbled, lastPos }
 let lastTickAt = 0;
-let queue = [];          // fehlgeschlagene Scrobbles, werden später nachgereicht
+let queue = [];
+let flushing = false;
+let retryTimer = null;
+
+function loadQueue() {
+  const q = readJson(queueFile(), []);
+  queue = Array.isArray(q) ? q.filter((x) => x && x.track && x.artist && x.timestamp) : [];
+}
+
+function saveQueue() {
+  try { writeJson(queueFile(), queue); } catch (err) { log.warn('Last.fm-Warteschlange nicht gespeichert', err.message); }
+}
 
 function trackParams(t) {
   const p = { track: t.title, artist: t.artist };
@@ -104,51 +128,89 @@ function trackParams(t) {
   return p;
 }
 
+function handleApiError(err, what) {
+  if (err.code === 9 || err.code === 4 || err.code === 10 || err.code === 26) {
+    // Sitzung ungültig, Schlüssel falsch oder gesperrt → neu verbinden nötig
+    log.warn(`Last.fm: ${what} abgelehnt – Verbindung getrennt`, err.code, err.message);
+    disconnect();
+    notify({
+      title: 'Last.fm getrennt',
+      body: 'Die Last.fm-Verbindung ist nicht mehr gültig. Bitte in den Einstellungen neu verbinden.',
+      urgency: 'normal',
+      duration: 10000,
+      onClick: openSettings
+    });
+  } else {
+    log.info(`Last.fm: ${what} fehlgeschlagen, wird später erneut versucht`, err.message);
+  }
+}
+
 async function nowPlaying(t) {
   if (!isActive() || !t.artist) return;
   try {
     await call('track.updateNowPlaying', { ...trackParams(t), sk: settings.lastfm().sessionKey }, { post: true });
   } catch (err) {
-    if (err.code === 9) disconnect(); // Sitzung ungültig
+    handleApiError(err, 'Now Playing');
   }
 }
 
 async function flushQueue() {
-  if (!isActive() || !queue.length) return;
-  const batch = queue.slice(0, 50);
-  const params = { sk: settings.lastfm().sessionKey };
-  batch.forEach((s, i) => {
-    params[`track[${i}]`] = s.track;
-    params[`artist[${i}]`] = s.artist;
-    params[`timestamp[${i}]`] = s.timestamp;
-    if (s.album) params[`album[${i}]`] = s.album;
-    if (s.duration) params[`duration[${i}]`] = s.duration;
-  });
+  if (flushing || !isActive() || !queue.length) return;
+  flushing = true;
   try {
-    await call('track.scrobble', params, { post: true });
-    queue = queue.slice(batch.length);
-    if (queue.length) flushQueue();
+    while (queue.length && isActive()) {
+      const batch = queue.slice(0, 50);
+      const params = { sk: settings.lastfm().sessionKey };
+      batch.forEach((item, i) => {
+        params[`track[${i}]`] = item.track;
+        params[`artist[${i}]`] = item.artist;
+        params[`timestamp[${i}]`] = item.timestamp;
+        if (item.album) params[`album[${i}]`] = item.album;
+        if (item.duration) params[`duration[${i}]`] = item.duration;
+      });
+      await call('track.scrobble', params, { post: true });
+      queue = queue.slice(batch.length);
+      saveQueue();
+    }
   } catch (err) {
-    if (err.code === 9) disconnect();
-    // sonst (z. B. offline) beim nächsten Titel erneut versuchen
+    handleApiError(err, 'Scrobble');
+  } finally {
+    flushing = false;
   }
 }
 
-function maybeScrobble(t) {
-  if (!t || !t.artist || !t.duration || t.duration <= 30) return;
-  const needed = Math.min(t.duration / 2, 240);
-  if (t.listened < needed) return;
-  queue.push({ ...trackParams(t), timestamp: Math.floor(t.startedAt / 1000) });
+function threshold(t) {
+  return Math.min(t.duration / 2, 240);
+}
+
+function scrobble(t) {
+  if (!t || t.scrobbled || !t.artist || !t.duration || t.duration <= 30) return;
+  t.scrobbled = true;
+  // Last.fm akzeptiert Scrobbles bis 14 Tage rückwirkend; Doppelte vermeiden
+  const timestamp = Math.floor(t.startedAt / 1000);
+  if (queue.some((q) => q.timestamp === timestamp && q.track === t.title)) return;
+  queue.push({ ...trackParams(t), timestamp });
   if (queue.length > MAX_QUEUE) queue = queue.slice(-MAX_QUEUE);
+  saveQueue();
   flushQueue();
 }
 
+function newPlay(s, now) {
+  current = {
+    title: s.title, artist: s.artist, album: s.album, duration: s.duration,
+    startedAt: now, listened: 0, scrobbled: false, lastPos: s.position || 0
+  };
+  nowPlaying(current);
+}
+
 function init() {
+  loadQueue();
+  retryTimer = setInterval(flushQueue, RETRY_MS);
+  if (queue.length) setTimeout(flushQueue, 20000);
+
   ctx.events.on('track', (s) => {
-    if (current) maybeScrobble(current);
-    current = { title: s.title, artist: s.artist, album: s.album, duration: s.duration, startedAt: Date.now(), listened: 0 };
     lastTickAt = Date.now();
-    nowPlaying(current);
+    newPlay(s, lastTickAt);
   });
 
   ctx.events.on('tick', (s) => {
@@ -158,14 +220,16 @@ function init() {
     if (!current || !s.hasTrack || s.isAd || !s.playing) return;
     if (s.title !== current.title || s.artist !== current.artist) return;
     if (!current.duration && s.duration) current.duration = s.duration;
-    if (delta > 0 && delta < 5) current.listened += delta; // nur echte Hörzeit zählen
 
-    // Wiederholung desselben Titels: Position springt an den Anfang zurück
-    if (current.duration && s.position < 3 && current.listened >= Math.min(current.duration / 2, 240)) {
-      maybeScrobble(current);
-      current = { ...current, startedAt: now, listened: 0 };
-      nowPlaying(current);
+    // Wiederholung desselben Titels: Position springt vom Ende an den Anfang
+    if (s.position < 3 && current.lastPos > 30 && current.listened > 30) {
+      newPlay(s, now);
+      return;
     }
+    current.lastPos = s.position;
+
+    if (delta > 0 && delta < 5) current.listened += delta; // nur echte Hörzeit zählen
+    if (current.duration && current.listened >= threshold(current)) scrobble(current);
   });
 
   // ---- Einstellungsfenster ----

@@ -68,7 +68,14 @@ function open() {
     send(player.getState());
   });
 
-  const remember = () => { if (!w.isDestroyed()) settings.set('miniPlayerBounds', w.getBounds()); };
+  // Position merken – 'moved' gibt es nur unter macOS/Windows, unter Linux
+  // kommt 'move' bei jedem Pixel, darum kurz warten bis das Ziehen endet
+  let moveTimer = null;
+  const remember = () => {
+    clearTimeout(moveTimer);
+    moveTimer = setTimeout(() => { if (!w.isDestroyed()) settings.set('miniPlayerBounds', w.getBounds()); }, 400);
+  };
+  w.on('move', remember);
   w.on('moved', remember);
   w.on('closed', () => {
     if (ctx.miniWindow === w) ctx.miniWindow = null;

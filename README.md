@@ -2,7 +2,7 @@
 
 Lokaler Desktop-Client für YouTube Music (Electron), gebaut für Linux Mint.
 
-Version 1.6.1 · © 2026 Maximilian Baumbach · MIT-Lizenz
+Version 1.7.0 · © 2026 Maximilian Baumbach · MIT-Lizenz
 
 ## Installieren / Aktualisieren
 
@@ -61,6 +61,15 @@ Gescrobbelt wird nach den Last.fm-Regeln: Titel länger als 30 Sekunden, mindest
 Hälfte (höchstens 4 Minuten) gehört. Werbung wird ignoriert. Offline gehörte Titel werden
 nachgereicht, solange die App läuft.
 
+## Stabilität & Fehlersuche
+
+- Einstellungen werden ausfallsicher gespeichert (mit automatischer Sicherungskopie).
+- Stürzt die YouTube-Music-Seite ab, lädt die App sie selbst neu; hängt sie, bietet sie
+  das Neuladen an.
+- Last.fm-Secret und -Sitzungsschlüssel liegen verschlüsselt im System-Schlüsselbund.
+- Unerwartete Fehler landen im Protokoll statt die App zu beenden:
+  **Hilfe → Protokoll öffnen** (`~/.config/YT Music Desktop/logs/main.log`).
+
 ## Tastenkürzel
 
 | Kürzel | Aktion |
@@ -85,7 +94,11 @@ src/
   windows/lastfm/         Last.fm-Einstellungen
 build/                    App-Icons
 install.sh                Bauen + Installieren
+test/                     automatische Tests (nachgebautes Electron)
 ```
+
+Tests ausführen: `npm test` – prüft u. a. Menüs, Benachrichtigungen, Sleep-Timer,
+Mini-Player, Last.fm-Regeln, Absturz-Erholung und ausfallsicheres Speichern.
 
 Der Ordner ist ein Git-Repository. `git log` zeigt die Versionsgeschichte, mit
 `git diff` siehst du eigene Änderungen. (Git ggf. installieren: `sudo apt install git`)

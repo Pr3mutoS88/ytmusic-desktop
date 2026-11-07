@@ -26,7 +26,13 @@
 
 const { app, nativeTheme } = require('electron');
 const ctx = require('./lib/context');
+const log = require('./lib/log');
 const { CHROME_UA } = require('./lib/constants');
+
+// Unerwartete Fehler protokollieren statt die App mit einem Fehlerdialog
+// abzuschießen – die Musik läuft weiter, die Ursache steht im Protokoll.
+process.on('uncaughtException', (err) => log.error('Unerwarteter Fehler', err));
+process.on('unhandledRejection', (reason) => log.error('Unbehandeltes Promise', reason));
 
 app.userAgentFallback = CHROME_UA;
 
@@ -54,7 +60,12 @@ if (!app.requestSingleInstanceLock()) {
 
   app.on('second-instance', win.showWindow);
 
+  app.on('child-process-gone', (event, details) => {
+    if (details.reason !== 'clean-exit') log.warn('Hilfsprozess beendet', details);
+  });
+
   app.whenReady().then(() => {
+    log.info(`Start YT Music Desktop ${app.getVersion()} (Electron ${process.versions.electron})`);
     nativeTheme.themeSource = 'light'; // Cookie-/Login-Seiten hell; YT Music bleibt dunkel
     settings.load();
     configureSession();

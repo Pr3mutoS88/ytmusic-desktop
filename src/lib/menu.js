@@ -2,7 +2,8 @@
 
 // Anwendungsmenü und Tray-Menü – werden bei jeder Einstellungsänderung neu gebaut
 
-const { app, Menu, Tray, dialog } = require('electron');
+const { app, Menu, Tray, dialog, shell } = require('electron');
+const log = require('./log');
 const ctx = require('./context');
 const settings = require('./settings');
 const player = require('./player');
@@ -130,7 +131,12 @@ function buildAppMenu() {
     },
     {
       label: 'Hilfe',
-      submenu: [{ label: `Über YT Music Desktop (Version ${app.getVersion()})`, click: showAbout }]
+      submenu: [
+        { label: 'Protokoll öffnen', click: () => shell.openPath(log.file()) },
+        { label: 'Einstellungsordner öffnen', click: () => shell.openPath(app.getPath('userData')) },
+        { type: 'separator' },
+        { label: `Über YT Music Desktop (Version ${app.getVersion()})`, click: showAbout }
+      ]
     }
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));

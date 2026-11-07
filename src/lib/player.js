@@ -49,7 +49,12 @@ async function poll() {
   if (busy || !w || w.isDestroyed()) return;
   busy = true;
   try {
-    const s = await w.webContents.executeJavaScript(STATE_QUERY, true);
+    // Hängt die Seite, käme die Antwort nie – nach 3 s aufgeben, sonst blieben
+    // alle weiteren Abfragen dauerhaft blockiert
+    const s = await Promise.race([
+      w.webContents.executeJavaScript(STATE_QUERY, true),
+      new Promise((resolve) => setTimeout(() => resolve(null), 3000))
+    ]);
     if (!s) return;
     state = s;
     ctx.events.emit('tick', s);

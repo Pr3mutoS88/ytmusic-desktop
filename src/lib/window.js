@@ -2,11 +2,12 @@
 
 // Hauptfenster: Navigation, Offline-Seite, Zoom, Fensterposition
 
-const { app, BrowserWindow, screen } = require('electron');
-const fs = require('fs');
+const { app, BrowserWindow, screen, dialog } = require('electron');
 const path = require('path');
 const ctx = require('./context');
 const settings = require('./settings');
+const log = require('./log');
+const { writeJson, readJson } = require('./storage');
 const { HOME_URL, PARTITION, DARK_NATIVE_HOSTS } = require('./constants');
 const { hostOf, isInternal, isGoogleAccountsUrl, openExternal, appIcon } = require('./util');
 
@@ -19,12 +20,10 @@ const login = () => require('./login');
 const stateFile = () => path.join(app.getPath('userData'), 'window-state.json');
 
 function loadWindowState() {
-  let state;
-  try {
-    state = JSON.parse(fs.readFileSync(stateFile(), 'utf8'));
-  } catch {
-    return { width: 1280, height: 820 };
-  }
+  const state = readJson(stateFile(), null);
+  if (!state || typeof state !== 'object') return { width: 1280, height: 820 };
+  // Unsinnige Werte (z. B. 0×0 nach einem Fehler) verwerfen
+  if (!(state.width >= 400) || !(state.height >= 300)) { state.width = 1280; state.height = 820; }
   // Liegt die Position nicht mehr auf einem Bildschirm (Monitor abgesteckt) → zentrieren
   if (typeof state.x === 'number' && typeof state.y === 'number') {
     const visible = screen.getAllDisplays().some(({ workArea: a }) =>
@@ -39,7 +38,7 @@ function writeWindowState() {
   const w = ctx.mainWindow;
   if (!w || w.isDestroyed()) return;
   const state = { ...w.getNormalBounds(), maximized: w.isMaximized() };
-  try { fs.writeFileSync(stateFile(), JSON.stringify(state)); } catch { /* egal */ }
+  try { writeJson(stateFile(), state, { mode: 0o644 }); } catch (err) { log.warn('Fensterposition nicht gespeichert', err.message); }
 }
 
 let saveStateTimer = null;
@@ -101,6 +100,54 @@ const OFFLINE_PAGE = 'data:text/html;charset=utf-8,' + encodeURIComponent(`<!doc
   addEventListener('online', () => { location.href = '${HOME_URL}'; });
   setInterval(() => { if (navigator.onLine) location.href = '${HOME_URL}'; }, 15000);
 </script></body></html>`);
+
+// ---------------------------------------------------------------------------
+// Absturz-Erholung: Stürzt die Webseite ab oder hängt sie, wird sie neu geladen
+// ---------------------------------------------------------------------------
+const crashTimes = [];
+
+function attachCrashRecovery(win) {
+  const wc = win.webContents;
+
+  wc.on('render-process-gone', (event, details) => {
+    log.error('Seite abgestürzt', details);
+    if (ctx.isQuitting || details.reason === 'clean-exit' || win.isDestroyed()) return;
+
+    // Schutz vor Endlosschleife: höchstens 3 automatische Neustarts in 5 Minuten
+    const now = Date.now();
+    while (crashTimes.length && now - crashTimes[0] > 5 * 60000) crashTimes.shift();
+    crashTimes.push(now);
+    if (crashTimes.length > 3) {
+      log.error('Zu viele Abstürze hintereinander – kein automatischer Neustart');
+      wc.loadURL(OFFLINE_PAGE.replace(encodeURIComponent('Keine Verbindung zu YouTube Music'),
+        encodeURIComponent('YouTube Music ist mehrfach abgestürzt')));
+      return;
+    }
+    setTimeout(() => { if (!win.isDestroyed()) win.loadURL(HOME_URL); }, 1500);
+  });
+
+  let unresponsiveDialog = false;
+  win.on('unresponsive', async () => {
+    log.warn('Seite reagiert nicht');
+    if (unresponsiveDialog || win.isDestroyed()) return;
+    unresponsiveDialog = true;
+    // Kurz warten – oft erholt sich die Seite von selbst
+    await new Promise((r) => setTimeout(r, 5000));
+    if (win.isDestroyed() || !win.__unresponsive) { unresponsiveDialog = false; return; }
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'warning',
+      title: 'YouTube Music reagiert nicht',
+      message: 'YouTube Music reagiert gerade nicht.',
+      buttons: ['Neu laden', 'Warten'],
+      defaultId: 0,
+      cancelId: 1
+    });
+    unresponsiveDialog = false;
+    if (response === 0 && !win.isDestroyed()) wc.reload();
+  });
+  win.on('unresponsive', () => { win.__unresponsive = true; });
+  win.on('responsive', () => { win.__unresponsive = false; log.info('Seite reagiert wieder'); });
+}
 
 function attachOfflineHandling(wc) {
   wc.on('did-fail-load', (event, code, desc, url, isMainFrame) => {
@@ -209,6 +256,7 @@ function createWindow({ show } = {}) {
 
   attachNavigationGuards(w);
   attachOfflineHandling(w.webContents);
+  attachCrashRecovery(w);
 
   // Zoomstufe merken (auch Strg + Mausrad)
   w.webContents.on('did-finish-load', () => w.webContents.setZoomFactor(settings.get('zoomFactor') || 1));
