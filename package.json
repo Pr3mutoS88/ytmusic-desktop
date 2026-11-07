@@ -1,0 +1,83 @@
+{
+  "name": "ytmusic-desktop",
+  "productName": "YT Music Desktop",
+  "version": "1.6.0",
+  "description": "Lokaler Desktop-Client für YouTube Music mit Anmeldung über das Google-Webinterface",
+  "main": "src/main.js",
+  "homepage": "https://music.youtube.com",
+  "desktopName": "ytmusic-desktop.desktop",
+  "author": {
+    "name": "Maximilian Baumbach",
+    "email": "noreply@localhost"
+  },
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:linux": "electron-builder --linux",
+    "dist:deb": "electron-builder --linux deb",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "local.ytmusic.desktop",
+    "productName": "YT Music Desktop",
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "build/icons/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "icon": "build/icon.png",
+    "linux": {
+      "target": [
+        "deb",
+        "AppImage"
+      ],
+      "icon": "build/icons",
+      "category": "AudioVideo;Audio;Player",
+      "executableName": "ytmusic-desktop",
+      "maintainer": "Maximilian Baumbach <noreply@localhost>",
+      "synopsis": "Desktop-Client für YouTube Music",
+      "syncDesktopName": true,
+      "desktop": {
+        "entry": {
+          "Name": "YT Music Desktop",
+          "Comment": "YouTube Music als Desktop-App – © 2026 Maximilian Baumbach",
+          "Keywords": "music;youtube;player;"
+        }
+      }
+    },
+    "deb": {
+      "depends": [
+        "libnotify4",
+        "libxtst6",
+        "libnss3",
+        "libsecret-1-0"
+      ]
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.music"
+    },
+    "copyright": "Copyright © 2026 Maximilian Baumbach"
+  }
+}

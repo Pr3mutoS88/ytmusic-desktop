@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Last.fm-Scrobbling</title>
+<style>
+  :root {
+    --bg: #181818; --panel: #232323; --fg: #f1f1f1; --muted: #a8a8a8;
+    --line: #333; --accent: #d51007; --ok: #3fb950; --err: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, "Ubuntu", sans-serif; }
+  main { padding: 22px 24px; }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  .step { display: flex; gap: 10px; margin-bottom: 12px; }
+  .num { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; display: grid; place-items: center; margin-top: 1px; }
+  label { display: block; color: var(--muted); font-size: 12px; margin: 10px 0 4px; }
+  input[type=text], input[type=password] {
+    width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line);
+    background: #111; color: var(--fg); font: inherit;
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  button {
+    background: var(--accent); color: #fff; border: 0; border-radius: 18px;
+    padding: 8px 16px; font: inherit; font-weight: 500; cursor: pointer;
+  }
+  button.secondary { background: #3a3a3a; }
+  button:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  a { color: #ff8a80; cursor: pointer; }
+  .status { margin-top: 12px; min-height: 20px; color: var(--muted); }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--err); }
+  .connected { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .switch { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Last.fm-Scrobbling</h1>
+  <p class="sub">Gehörte Titel werden automatisch an dein Last.fm-Profil gemeldet.</p>
+
+  <section id="setup">
+    <div class="card">
+      <div class="step"><span class="num">1</span>
+        <div>Erstelle einmalig ein kostenloses API-Konto bei Last.fm
+          (<a id="apiLink">last.fm/api/account/create</a>). Als Anwendungsname
+          z. B. „YT Music Desktop“ eintragen, die anderen Felder können leer bleiben.</div>
+      </div>
+      <div class="step"><span class="num">2</span>
+        <div>Trage hier den angezeigten <b>API-Key</b> und das <b>Shared Secret</b> ein:</div>
+      </div>
+      <label for="key">API-Key</label>
+      <input type="text" id="key" autocomplete="off" spellcheck="false">
+      <label for="secret">Shared Secret</label>
+      <input type="password" id="secret" autocomplete="off" spellcheck="false">
+      <div class="row"><button id="start">Mit Last.fm verbinden</button></div>
+    </div>
+
+    <div class="card" id="confirmCard">
+      <div class="step"><span class="num">3</span>
+        <div>Im Browser öffnet sich Last.fm. Erlaube dort den Zugriff und klicke danach hier:</div>
+      </div>
+      <div class="row"><button id="finish" class="secondary" disabled>Verbindung abschließen</button></div>
+    </div>
+  </section>
+
+  <section id="done" class="hidden">
+    <div class="card">
+      <div class="connected">
+        <div>Verbunden als <b id="user"></b></div>
+        <button id="disconnect" class="secondary">Trennen</button>
+      </div>
+      <label class="switch" style="margin-top:14px">
+        <input type="checkbox" id="enabled"> Scrobbling aktiv
+      </label>
+      <p class="sub" style="margin:10px 0 0;font-size:12.5px">
+        Gezählt wird ein Titel, wenn er länger als 30 Sekunden ist und mindestens zur
+        Hälfte (höchstens 4 Minuten) gehört wurde. Werbung wird ignoriert.
+      </p>
+    </div>
+  </section>
+
+  <div class="status" id="status"></div>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const status = (text, kind = '') => { $('status').textContent = text; $('status').className = 'status ' + kind; };
+
+  async function refresh() {
+    const s = await window.lastfm.get();
+    if (!s) return;
+    $('setup').classList.toggle('hidden', s.connected);
+    $('done').classList.toggle('hidden', !s.connected);
+    if (s.apiKey) $('key').value = s.apiKey;
+    if (s.hasSecret) $('secret').placeholder = '(gespeichert – nur bei Änderung neu eintragen)';
+    $('user').textContent = s.user || '';
+    $('enabled').checked = !!s.enabled;
+  }
+
+  $('apiLink').onclick = () => window.lastfm.openApiPage();
+
+  $('start').onclick = async () => {
+    status('Verbinde …');
+    try {
+      await window.lastfm.start($('key').value.trim(), $('secret').value.trim());
+      $('finish').disabled = false;
+      status('Bitte im Browser den Zugriff erlauben und dann „Verbindung abschließen“ klicken.');
+    } catch (e) {
+      status(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'err');
+    }
+  };
+
+  $('finish').onclick = async () => {
+    status('Schließe Verbindung ab …');
+    try {
+      const user = await window.lastfm.finish();
+      status(`Verbunden als ${user}. Ab jetzt wird gescrobbelt.`, 'ok');
+      refresh();
+    } catch (e) {
+      status('Noch nicht bestätigt? Erlaube den Zugriff im Browser und versuche es erneut.', 'err');
+    }
+  };
+
+  $('disconnect').onclick = async () => {
+    await window.lastfm.disconnect();
+    status('Verbindung getrennt.');
+    refresh();
+  };
+
+  $('enabled').onchange = async (e) => {
+    const active = await window.lastfm.setEnabled(e.target.checked);
+    status(active ? 'Scrobbling aktiv.' : 'Scrobbling pausiert.', active ? 'ok' : '');
+  };
+
+  refresh();
+</script>
+</body>
+</html>
