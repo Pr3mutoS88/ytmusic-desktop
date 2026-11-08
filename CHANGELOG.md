@@ -4,6 +4,11 @@
 
 Security hardening:
 
+- `package-lock.json` added (283 packages, all from registry.npmjs.org with integrity
+  hashes; Electron 45.2.3, electron-builder 26.18.0) – builds are now reproducible.
+- Build scripts retry the package build up to 3 times on temporary GitHub download
+  errors (e.g. HTTP 504).
+
 - Permission *checks* are now restricted as well (previously only requests), and only
   YouTube/Google origins get the two allowed permissions; USB/HID/serial devices denied.
 - Builds use `npm ci` with `package-lock.json` when present (pinned dependency versions);

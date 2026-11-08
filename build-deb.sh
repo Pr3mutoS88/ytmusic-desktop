@@ -21,8 +21,23 @@ fi
 echo "==> Tests"
 npm test
 
+# Downloads von GitHub scheitern gelegentlich mit 5xx-Fehlern (z. B. 504) –
+# dann bis zu 3 Versuche mit Pause. / GitHub downloads occasionally fail with 5xx – retry.
+build_with_retry() {
+  local attempt
+  for attempt in 1 2 3; do
+    if npm run dist:deb; then return 0; fi
+    if [ "$attempt" -lt 3 ]; then
+      echo "!! Build fehlgeschlagen (Versuch $attempt/3) – neuer Versuch in 30 Sekunden …"
+      echo "!! Build failed (attempt $attempt/3) – retrying in 30 seconds …"
+      sleep 30
+    fi
+  done
+  return 1
+}
+
 echo "==> .deb bauen / building .deb"
-npm run dist:deb
+build_with_retry
 
 VERSION="$(node -p "require('./package.json').version")"
 mkdir -p release
