@@ -103,6 +103,8 @@ const SELECTORS = {
 // Fallback, falls kein Knopf gefunden wird: die Media-Session-Aktion der Seite
 // (dieselbe, die auch die Medientasten der Tastatur auslösen)
 const MEDIA_ACTION = { next: 'nexttrack', previous: 'previoustrack' };
+// Play/Pause bleibt beim Knopf bzw. <video>: das ist ein Umschalter, die
+// Media-Session kennt nur getrennte "play"- und "pause"-Funktionen.
 
 function run(js) {
   const w = ctx.mainWindow;
@@ -110,19 +112,33 @@ function run(js) {
   return w.webContents.executeJavaScript(js, true).catch(() => {});
 }
 
-// Erzeugt das Skript, das in der Seite den passenden Knopf sucht und klickt.
-// Gibt zurück, welcher Weg funktioniert hat ('button', 'video', 'none').
+// Erzeugt das Skript, das in der Seite die Aktion auslöst.
+// Reihenfolge:
+//   1. Media-Session-Funktion von YouTube Music (wie Medientasten/MPRIS)
+//   2. Knopf in der Player-Leiste (bzw. dessen inneres <button>)
+//   3. Play/Pause: direkt am <video>
+// Gibt zurück, welcher Weg funktioniert hat: 'mediasession', 'button', 'video', 'none'.
 function buildActionScript(name) {
   const selectors = JSON.stringify(SELECTORS[name] || []);
+  const mediaAction = JSON.stringify(MEDIA_ACTION[name] || '');
   const fallback = name === 'playPause'
     ? "const v = document.querySelector('video'); if (v) { v.paused ? v.play() : v.pause(); return 'video'; }"
     : '';
   return `(() => {
+    const act = ${mediaAction};
+    const handlers = window.__ytmdMediaActions;
+    if (act && handlers && typeof handlers[act] === 'function') {
+      try { handlers[act]({ action: act }); return 'mediasession'; } catch (e) { /* weiter mit Knopf */ }
+    }
     const usable = (el) => el && !el.disabled && el.getAttribute('aria-disabled') !== 'true'
       && el.getClientRects().length > 0;
     for (const sel of ${selectors}) {
-      const b = document.querySelector(sel);
-      if (usable(b)) { b.click(); return 'button'; }
+      const host = document.querySelector(sel);
+      if (!usable(host)) continue;
+      // Neuere Oberflächen reagieren nur auf das innere <button>
+      const inner = host.querySelector && host.querySelector('button');
+      (usable(inner) ? inner : host).click();
+      return 'button';
     }
     ${fallback}
     return 'none';
@@ -131,9 +147,9 @@ function buildActionScript(name) {
 
 async function action(name) {
   const result = await run(buildActionScript(name));
+  log.info(`Player: ${name} → ${result}`);
   if (result === 'none') {
-    log.warn(`Player: kein Knopf für "${name}" gefunden`);
-    // Letzter Ausweg für Vor/Zurück: Medientaste an die Seite schicken
+    log.warn(`Player: kein Weg für "${name}" gefunden`);
     if (MEDIA_ACTION[name]) sendMediaKey(name);
   }
   return result;

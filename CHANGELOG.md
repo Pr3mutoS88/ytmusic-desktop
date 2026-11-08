@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.3 – 2026-11-08
+
+- Fixed: "next" and "previous" now use YouTube Music's own media session actions
+  (the same ones media keys and MPRIS use) instead of clicking interface buttons.
+  Button clicks remain as a fallback and now target the inner `<button>`.
+- Fixed: the mini player appeared as a separate program in docks (Plank) and its
+  icon stayed after closing. It is now a utility window, `skipTaskbar` is applied
+  after showing (ignored at creation on Linux), and closing destroys it completely.
+- Player actions are written to the log (`Player: next → mediasession`).
+
 ## 1.8.2 – 2026-11-08
 
 - Fixed: the mini player's close button did not react on Linux. It was positioned

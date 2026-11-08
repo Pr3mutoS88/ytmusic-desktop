@@ -47,6 +47,9 @@ function open() {
     fullscreenable: false,
     alwaysOnTop: true,
     skipTaskbar: true,
+    // "Hilfsfenster": Docks wie Plank und Taskleisten zeigen solche Fenster nicht
+    // als eigenes Programm an
+    type: process.platform === 'linux' ? 'utility' : undefined,
     frame: false,
     transparent: false,
     backgroundColor: '#181818',
@@ -63,6 +66,11 @@ function open() {
   ctx.miniWindow = w;
   w.setAlwaysOnTop(true, 'floating');
   w.loadFile(path.join(__dirname, '..', 'windows', 'mini', 'index.html'));
+  // Unter Linux wird skipTaskbar beim Erstellen ignoriert – nach jedem Anzeigen setzen
+  w.on('show', () => {
+    w.setSkipTaskbar(true);
+    setTimeout(() => { if (!w.isDestroyed()) w.setSkipTaskbar(true); }, 300);
+  });
   w.once('ready-to-show', () => {
     w.show();
     send(player.getState());
@@ -85,7 +93,10 @@ function open() {
 }
 
 function close() {
-  if (ctx.miniWindow && !ctx.miniWindow.isDestroyed()) ctx.miniWindow.close();
+  const w = ctx.miniWindow;
+  if (!w || w.isDestroyed()) return;
+  w.hide();     // sofort weg vom Bildschirm und aus dem Dock
+  w.destroy();  // und das Fenster vollständig beenden
 }
 
 function isOpen() {

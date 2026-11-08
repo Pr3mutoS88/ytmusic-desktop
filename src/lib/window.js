@@ -244,6 +244,7 @@ function createWindow({ show } = {}) {
     skipTaskbar: !settings.get('showInTaskbar'), // Tray-Symbol reicht
     webPreferences: {
       partition: PARTITION,
+      preload: path.join(__dirname, '..', 'main-preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,

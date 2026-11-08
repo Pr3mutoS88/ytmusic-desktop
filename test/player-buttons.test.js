@@ -40,8 +40,8 @@ function makePage(elements) {
   };
 }
 
-function runIn(page, script) {
-  return new Function('document', `return ${script}`)(page);
+function runIn(page, script, win = {}) {
+  return new Function('document', 'window', `return ${script}`)(page, win);
 }
 
 // 1) Karussell-Pfeile stehen VOR der Player-Leiste im Dokument
@@ -75,5 +75,20 @@ console.log('3 Unsichtbare Knöpfe werden übersprungen: ok');
 // 4) Kein Knopf → "none" (dann greift die Medientaste)
 assert.strictEqual(runIn(makePage([carouselNext]), buildActionScript('next')), 'none');
 console.log('4 Ohne Knopf in der Player-Leiste → Medientasten-Ersatz: ok');
+
+// 5) Media-Session-Funktion hat Vorrang vor Knöpfen
+const calls = [];
+const win = { __ytmdMediaActions: { nexttrack: () => calls.push('next'), previoustrack: () => calls.push('prev') } };
+const untouched = { cls: 'next-button', inBar: true };
+assert.strictEqual(runIn(makePage([untouched]), buildActionScript('next'), win), 'mediasession');
+assert.strictEqual(runIn(makePage([]), buildActionScript('previous'), win), 'mediasession');
+assert.deepStrictEqual(calls, ['next', 'prev']);
+assert(!untouched.clicked);
+console.log('5 Media-Session hat Vorrang vor Knöpfen: ok');
+
+// 6) Play/Pause nutzt weiter Knopf bzw. <video> (Umschalter)
+const pp = { id: 'play-pause-button', inBar: true };
+assert.strictEqual(runIn(makePage([pp]), buildActionScript('playPause'), win), 'button');
+console.log('6 Play/Pause unverändert über Knopf: ok');
 
 console.log('\nALL PLAYER BUTTON TESTS PASSED');

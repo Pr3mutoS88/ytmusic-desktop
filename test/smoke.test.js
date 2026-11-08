@@ -100,6 +100,16 @@ const flush = () => new Promise(r => setTimeout(r, 120));
   await flush();
   console.log('TRAY mini checked:', global.__trayMenu.find(i => i.label === 'Mini-Player').checked);
 
+  // 6b) Mini-Player: nicht im Dock, Schließen entfernt das Fenster vollständig
+  assert.strictEqual(mw.opts.type, 'utility', 'mini player is a utility window');
+  mw.emit('show');
+  assert.strictEqual(mw.skip, true, 'skipTaskbar applied after show');
+  mini.close();
+  await flush();
+  assert(mw.isDestroyed() && ctx.miniWindow === null, 'mini window destroyed on close');
+  assert.strictEqual(global.__trayMenu.find(i => i.label === 'Mini-Player').checked, false);
+  console.log('MINI close → destroyed, menu unchecked: ok');
+
   // 7) Power suspend pause, taskbar toggle
   e.powerMonitor.emit('suspend');
   require(SRC + '/lib/window').setShowInTaskbar(true);
