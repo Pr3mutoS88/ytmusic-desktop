@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.2 – 2026-11-08
+
+- Fixed: the mini player's close button did not react on Linux. It was positioned
+  absolutely over the window's drag area; it now sits in the normal layout.
+- Mini player keyboard control: `Esc` closes, `Space` play/pause, `←`/`→` previous/next.
+
 ## 1.8.1 – 2026-11-08
 
 - Fixed: "next" and "previous" (mini player, tray, menu, shortcuts) could click a carousel

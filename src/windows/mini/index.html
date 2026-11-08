@@ -20,14 +20,17 @@
     font: 13px/1.3 system-ui, "Ubuntu", sans-serif;
     user-select: none;
   }
-  body { display: flex; flex-direction: column; -webkit-app-region: drag; }
-  .row { display: flex; gap: 12px; padding: 12px 12px 6px; align-items: center; flex: 1; min-height: 0; }
+  body { display: flex; flex-direction: column; }
+  /* Ziehflächen zum Verschieben; alle Knöpfe sind ausdrücklich ausgenommen */
+  .row { display: flex; gap: 12px; padding: 12px 8px 6px 12px; align-items: center; flex: 1; min-height: 0; -webkit-app-region: drag; }
   .cover {
     width: 72px; height: 72px; border-radius: 6px; flex: none;
     background: #2a2a2a center / cover no-repeat;
     cursor: pointer; -webkit-app-region: no-drag;
   }
   .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .head { display: flex; align-items: flex-start; gap: 4px; }
+  .head .title { flex: 1; min-width: 0; }
   .title, .artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .title { font-weight: 600; font-size: 14px; }
   .artist { color: var(--muted); }
@@ -40,12 +43,15 @@
   button:hover { background: rgba(255,255,255,.12); }
   button svg { width: 20px; height: 20px; fill: currentColor; }
   #play svg { width: 24px; height: 24px; }
+  /* Schließen-Knopf im normalen Fluss (nicht absolut positioniert) – frei
+     schwebende Knöpfe über einer Ziehfläche nehmen unter Linux keine Klicks an */
   .close {
-    position: absolute; top: 4px; right: 4px; width: 22px; height: 22px;
+    flex: none; width: 24px; height: 24px; margin: -6px -2px 0 0;
     color: var(--muted); -webkit-app-region: no-drag;
   }
+  .close:hover { color: var(--fg); }
   .close svg { width: 14px; height: 14px; }
-  .bar { display: flex; align-items: center; gap: 8px; padding: 0 12px 10px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .bar { display: flex; align-items: center; gap: 8px; padding: 0 12px 10px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; -webkit-app-region: drag; }
   .progress {
     flex: 1; height: 4px; background: var(--track); border-radius: 2px;
     cursor: pointer; position: relative; -webkit-app-region: no-drag;
@@ -56,13 +62,15 @@
 </style>
 </head>
 <body class="empty">
-  <button class="close" id="close" title="Mini-Player schließen">
-    <svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg>
-  </button>
   <div class="row">
     <div class="cover" id="cover" title="Hauptfenster öffnen"></div>
     <div class="info">
-      <div class="title" id="title">Nichts wird abgespielt</div>
+      <div class="head">
+        <div class="title" id="title">Nichts wird abgespielt</div>
+        <button class="close" id="close" title="Mini-Player schließen (Esc)">
+          <svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg>
+        </button>
+      </div>
       <div class="artist" id="artist"></div>
       <div class="controls">
         <button id="prev" title="Vorheriger Titel">
@@ -121,6 +129,13 @@
   $('next').onclick = () => window.mini.action('next');
   $('cover').onclick = () => window.mini.action('open');
   $('close').onclick = () => window.mini.action('close');
+  // Tastatur: Esc schließt, Leertaste = Play/Pause, Pfeile = Titel wechseln
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') window.mini.action('close');
+    else if (e.key === ' ') { e.preventDefault(); window.mini.action('playPause'); }
+    else if (e.key === 'ArrowRight') window.mini.action('next');
+    else if (e.key === 'ArrowLeft') window.mini.action('previous');
+  });
   $('progress').onclick = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
     window.mini.seek((e.clientX - r.left) / r.width);
