@@ -12,11 +12,19 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # Bausteine auf feste Commits festgenagelt (Schutz vor nachträglich
+      # veränderten Tags); Dependabot hält sie aktuell.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
       - name: Syntax prüfen
         run: for f in $(find src test -name '*.js'); do node --check "$f"; done
+      - name: Abhängigkeiten (nur mit package-lock.json)
+        run: if [ -f package-lock.json ]; then npm ci --no-audit --no-fund --ignore-scripts; fi
       - name: Tests
         run: npm test
+      - name: Bekannte Schwachstellen in Abhängigkeiten
+        run: if [ -f package-lock.json ]; then npm audit --omit=optional --audit-level=high; fi

@@ -2,7 +2,7 @@
 
 Inoffizieller Desktop-Client für YouTube Music unter Linux, gebaut mit Electron.
 
-**Version 1.8.4** · © 2026 Maximilian Baumbach · [MIT-Lizenz](LICENSE) · [English](README.md)
+**Version 1.8.5** · © 2026 Maximilian Baumbach · [MIT-Lizenz](LICENSE) · [English](README.md)
 
 > **Hinweis:** Dies ist ein unabhängiges, inoffizielles Projekt. Es steht in keiner
 > Verbindung zu Google LLC oder YouTube und wird von diesen weder unterstützt noch
@@ -34,10 +34,14 @@ Inoffizieller Desktop-Client für YouTube Music unter Linux, gebaut mit Electron
 Das `.deb` von der Seite [Releases](../../releases) herunterladen und installieren:
 
 ```bash
-sudo apt install ./ytmusic-desktop_1.8.4_amd64.deb
+sudo apt install ./ytmusic-desktop_1.8.5_amd64.deb
 ```
 
 Für andere Distributionen gibt es zusätzlich ein `AppImage`.
+
+> **AppImage unter Ubuntu 24.04 / Linux Mint 22:** AppImages starten dort wegen einer
+> AppArmor-Einschränkung oft nicht. **Nicht** mit `--no-sandbox` umgehen – das schaltet die
+> wichtigste Schutzschicht ab. Stattdessen das `.deb` verwenden.
 
 ### Selbst bauen
 
@@ -52,6 +56,15 @@ bash install.sh           # baut und installiert in einem Schritt (Linux Mint / 
 ```
 
 Ohne Installation ausprobieren: `npm install && npm start`
+
+Beim ersten Build entsteht `package-lock.json`. Diese Datei im Repository behalten: Spätere
+Builds nutzen dann `npm ci` und installieren exakt dieselben, geprüften Versionen.
+
+### Aktuell halten
+
+Die installierte App aktualisiert sich nicht selbst. Electron erhält regelmäßig
+Sicherheitsupdates – deshalb etwa einmal im Monat neu bauen (`./build-deb.sh` holt die
+neueste Electron-Patch-Version) oder das neueste Release installieren.
 
 ## Anmeldung – und was die App dabei tut
 
@@ -71,6 +84,11 @@ Was dabei genau passiert:
 - **Es wird nichts verschickt.** Alles bleibt auf deinem Rechner.
 - Das Anmeldefenster gibt sich gegenüber Google als Firefox aus, damit die normale
   Anmeldeseite überhaupt erscheint.
+
+Bitte beachten: Damit die Anmeldung funktioniert, braucht die App die vollständigen
+Google-Sitzungs-Cookies, nicht nur die von YouTube. Wer Zugriff auf dein Benutzerkonto hat,
+könnte sie nutzen – genau wie bei Firefox, das dieselben Cookies speichert. Die Kopie der App
+ist über den System-Schlüsselbund verschlüsselt.
 
 Abmelden geht jederzeit über **Konto → Abmelden**; das löscht die Sitzung der App. Meldet
 Google die App später ab, führt eine Benachrichtigung durch die Neuanmeldung.
@@ -126,8 +144,12 @@ test/                  automatische Tests mit nachgebautem Electron
 - `npm test` führt die Tests aus (ohne Bildschirm und ohne Electron-Download).
 - `NODE_PATH=$(npm root -g) node test/media-session.browser.js` führt zusätzlich einen Test
   in echtem Chromium aus (benötigt Playwright).
-- Ein Tag wie `v1.8.4` baut auf GitHub automatisch `.deb` und `AppImage` und hängt sie an
+- Ein Tag wie `v1.8.5` baut auf GitHub automatisch `.deb` und `AppImage` und hängt sie an
   ein Release. Der Tag muss zur Version in `package.json` passen.
+
+## Sicherheit
+
+Sicherheitsmodell und Meldeweg für Sicherheitslücken: siehe [SECURITY.md](SECURITY.md).
 
 ## Deinstallation
 

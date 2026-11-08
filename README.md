@@ -2,7 +2,7 @@
 
 An unofficial desktop client for YouTube Music on Linux, built with Electron.
 
-**Version 1.8.4** · © 2026 Maximilian Baumbach · [MIT License](LICENSE) · [Deutsch](README.de.md)
+**Version 1.8.5** · © 2026 Maximilian Baumbach · [MIT License](LICENSE) · [Deutsch](README.de.md)
 
 > **Disclaimer:** This is an independent, unofficial project. It is not affiliated with,
 > endorsed by, or sponsored by Google LLC or YouTube. "YouTube" and "YouTube Music" are
@@ -35,10 +35,14 @@ The user interface is currently in German.
 Download the `.deb` from the [Releases](../../releases) page and install it:
 
 ```bash
-sudo apt install ./ytmusic-desktop_1.8.4_amd64.deb
+sudo apt install ./ytmusic-desktop_1.8.5_amd64.deb
 ```
 
 An `AppImage` is also provided for other distributions.
+
+> **AppImage on Ubuntu 24.04 / Linux Mint 22:** AppImages often fail to start there
+> because of an AppArmor restriction. **Do not** use `--no-sandbox` as a workaround –
+> it disables the most important security layer. Use the `.deb` instead.
 
 ### Build it yourself
 
@@ -53,6 +57,15 @@ bash install.sh           # builds and installs in one step (Linux Mint / Ubuntu
 ```
 
 Try it without installing: `npm install && npm start`
+
+The first build creates `package-lock.json`. Keep it in the repository: later builds then
+use `npm ci` and install exactly the same, verified dependency versions.
+
+### Keep it up to date
+
+The installed app does not update itself. Electron ships security fixes regularly, so
+rebuild about once a month (`./build-deb.sh` picks up the newest Electron patch release)
+or install the latest release.
 
 ## Signing in – and what the app does
 
@@ -71,6 +84,10 @@ What happens exactly:
 - **Nothing is sent anywhere.** Everything stays on your computer.
 - The sign-in window identifies itself as Firefox to Google so that the regular sign-in
   page can be shown at all.
+
+Please be aware: to make sign-in work, the app needs your full Google session cookies, not
+only YouTube ones. Anyone with access to your user account could use them – exactly as with
+Firefox, which stores the same cookies. The app's copy is encrypted via the system keyring.
 
 You can sign out at any time with **Konto → Abmelden**, which deletes the app's session.
 If Google signs the app out later, a notification guides you through signing in again.
@@ -125,8 +142,12 @@ test/                  automated tests with a mocked Electron
 - `npm test` runs the test suite (no display or Electron download needed).
 - `NODE_PATH=$(npm root -g) node test/media-session.browser.js` runs an additional test in a
   real Chromium (requires Playwright).
-- Pushing a tag like `v1.8.4` builds the `.deb` and `AppImage` on GitHub and attaches them
+- Pushing a tag like `v1.8.5` builds the `.deb` and `AppImage` on GitHub and attaches them
   to a release. The tag must match the version in `package.json`.
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for the security model and how to report vulnerabilities.
 
 ## Uninstall
 

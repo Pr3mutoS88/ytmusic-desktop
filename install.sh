@@ -38,22 +38,42 @@ fi
 
 if [ "$NODE_OK" -ne 1 ]; then
   echo "    Node.js 20+ fehlt."
-  read -rp "    Jetzt Node.js 22 installieren (benötigt sudo)? [J/n] " ans
-  if [[ "${ans:-J}" =~ ^[JjYy]$ ]]; then
+  echo
+  echo "    Node.js kann über die offizielle Paketquelle von NodeSource installiert werden."
+  echo "    Dafür wird ein Einrichtungsskript von https://deb.nodesource.com heruntergeladen"
+  echo "    und mit Administratorrechten (sudo) ausgeführt. Es richtet die Paketquelle samt"
+  echo "    Signaturschlüssel ein; danach wird Node.js 22 per apt installiert."
+  echo
+  echo "    Alternative ohne fremdes Skript: Node.js selbst installieren (https://nodejs.org)"
+  echo "    und dieses Skript danach erneut starten."
+  echo
+  read -rp "    NodeSource-Paketquelle jetzt einrichten? [j/N] " ans
+  if [[ "${ans:-N}" =~ ^[JjYy]$ ]]; then
     sudo apt update
     sudo apt install -y curl ca-certificates
-    curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+    # Erst vollständig herunterladen, dann ausführen – nie direkt aus dem Netz in
+    # die Shell leiten (ein abgebrochener Download würde sonst halb ausgeführt)
+    SETUP="$(mktemp)"
+    trap 'rm -f "$SETUP"' EXIT
+    curl -fsSL --proto '=https' --tlsv1.2 https://deb.nodesource.com/setup_22.x -o "$SETUP"
+    echo "    Heruntergeladen: $(wc -c < "$SETUP") Bytes, SHA-256 $(sha256sum "$SETUP" | cut -d' ' -f1)"
+    sudo bash "$SETUP"
     sudo apt install -y nodejs
     echo "    Installiert: Node.js $(node --version)"
   else
-    echo "    Abgebrochen – ohne Node.js geht es nicht."
+    echo "    Abgebrochen – bitte Node.js 20+ installieren und das Skript erneut starten."
     pause_and_exit 1
   fi
 fi
 
 echo
-echo "==> Installiere Abhängigkeiten (npm install) …"
-npm install --no-audit --no-fund
+if [ -f package-lock.json ]; then
+  echo "==> Installiere Abhängigkeiten (npm ci, feste Versionen) …"
+  npm ci --no-audit --no-fund
+else
+  echo "==> Installiere Abhängigkeiten (npm install) …"
+  npm install --no-audit --no-fund
+fi
 
 echo
 echo "==> Führe Tests aus …"

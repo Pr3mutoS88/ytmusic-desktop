@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.8.5 – 2026-11-08
+
+Security hardening:
+
+- Permission *checks* are now restricted as well (previously only requests), and only
+  YouTube/Google origins get the two allowed permissions; USB/HID/serial devices denied.
+- Builds use `npm ci` with `package-lock.json` when present (pinned dependency versions);
+  releases require the lock file and run `npm audit`.
+- GitHub Actions pinned to verified commit SHAs, `persist-credentials: false`; releases are
+  created with GitHub's own `gh` CLI (no third-party release action).
+- Dependabot for npm and GitHub Actions.
+- `install.sh` downloads the NodeSource setup script completely before running it, shows
+  its checksum and asks for explicit consent (default: no).
+- `SECURITY.md`; README notes on updates, the Google session and AppImage `--no-sandbox`.
+
 ## 1.8.4 – 2026-11-08
 
 - Play/pause also uses YouTube Music's media session actions ("play"/"pause"),

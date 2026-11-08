@@ -126,6 +126,19 @@ const flush = () => new Promise(r => setTimeout(r, 120));
   console.log('LOGOUT WARNING:', global.__log.filter(l => l.startsWith('notify')).join(' / '));
   assert(global.__log.some(l => l.startsWith('notify Von YouTube abgemeldet')));
 
+  // 8b) Berechtigungen: nur Vollbild/Zwischenablage, nur für YouTube/Google
+  const ses = e.session.fromPartition();
+  const ask = (perm, url) => new Promise((r) => ses._req(null, perm, r, { requestingUrl: url }));
+  assert.strictEqual(await ask('fullscreen', 'https://music.youtube.com/'), true);
+  assert.strictEqual(await ask('media', 'https://music.youtube.com/'), false);
+  assert.strictEqual(await ask('notifications', 'https://music.youtube.com/'), false);
+  assert.strictEqual(await ask('fullscreen', 'https://evil.example/'), false);
+  assert.strictEqual(ses._check(null, 'fullscreen', 'https://music.youtube.com'), true);
+  assert.strictEqual(ses._check(null, 'media', 'https://music.youtube.com'), false);
+  assert.strictEqual(ses._check(null, 'fullscreen', 'https://evil.example'), false);
+  assert.strictEqual(ses._dev({ deviceType: 'usb' }), false);
+  console.log('PERMISSIONS request/check/device: ok');
+
   // 9) Firefox-Kennung folgt dem Release-Rhythmus
   const { currentFirefoxVersion } = require(SRC + '/lib/constants');
   assert.strictEqual(currentFirefoxVersion(Date.UTC(2025, 10, 11)), '145.0'); // echtes Firefox 145
