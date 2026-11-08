@@ -101,6 +101,23 @@ const OFFLINE_PAGE = 'data:text/html;charset=utf-8,' + encodeURIComponent(`<!doc
   setInterval(() => { if (navigator.onLine) location.href = '${HOME_URL}'; }, 15000);
 </script></body></html>`);
 
+// Nach mehreren Abstürzen: Hinweis OHNE automatisches Neuladen (sonst ginge
+// die Absturz-Schleife einfach alle 15 Sekunden weiter)
+const CRASH_PAGE = 'data:text/html;charset=utf-8,' + encodeURIComponent(`<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>YT Music Desktop</title>
+<style>
+  html,body{height:100%;margin:0;background:#030303;color:#eee;font-family:system-ui,sans-serif}
+  body{display:flex;align-items:center;justify-content:center;text-align:center}
+  h1{font-weight:500;font-size:22px;margin:0 0 8px}
+  p{color:#aaa;margin:0 0 20px;max-width:440px}
+  button{background:#fff;color:#000;border:0;border-radius:18px;padding:9px 20px;font-size:14px;cursor:pointer}
+</style></head><body><div>
+  <h1>YouTube Music ist mehrfach abgestürzt</h1>
+  <p>Die App hat das automatische Neuladen angehalten. Details stehen im Protokoll
+     (Menü Hilfe → Protokoll öffnen).</p>
+  <button onclick="location.href='${HOME_URL}'">Erneut versuchen</button>
+</div></body></html>`);
+
 // ---------------------------------------------------------------------------
 // Absturz-Erholung: Stürzt die Webseite ab oder hängt sie, wird sie neu geladen
 // ---------------------------------------------------------------------------
@@ -119,8 +136,7 @@ function attachCrashRecovery(win) {
     crashTimes.push(now);
     if (crashTimes.length > 3) {
       log.error('Zu viele Abstürze hintereinander – kein automatischer Neustart');
-      wc.loadURL(OFFLINE_PAGE.replace(encodeURIComponent('Keine Verbindung zu YouTube Music'),
-        encodeURIComponent('YouTube Music ist mehrfach abgestürzt')));
+      wc.loadURL(CRASH_PAGE);
       return;
     }
     setTimeout(() => { if (!win.isDestroyed()) win.loadURL(HOME_URL); }, 1500);
@@ -274,7 +290,8 @@ function createWindow({ show } = {}) {
 
   // Unter Linux wird skipTaskbar beim Erstellen ignoriert – nach jedem Anzeigen setzen
   w.on('show', () => {
-    const skip = !settings.get('showInTaskbar');
+    // Ohne Tray-Symbol (manche Desktops) muss das Fenster in der Taskleiste bleiben
+    const skip = !settings.get('showInTaskbar') && !!ctx.tray;
     w.setSkipTaskbar(skip);
     setTimeout(() => { if (!w.isDestroyed()) w.setSkipTaskbar(skip); }, 300);
   });
@@ -303,7 +320,7 @@ function createWindow({ show } = {}) {
 function setShowInTaskbar(enabled) {
   settings.set('showInTaskbar', enabled);
   const w = ctx.mainWindow;
-  if (w && !w.isDestroyed()) w.setSkipTaskbar(!enabled);
+  if (w && !w.isDestroyed()) w.setSkipTaskbar(!enabled && !!ctx.tray);
   ctx.refreshMenus();
 }
 

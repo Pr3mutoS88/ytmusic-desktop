@@ -4,6 +4,7 @@
 
 const { session } = require('electron');
 const ctx = require('./context');
+const log = require('./log');
 const { PARTITION, CHROME_UA, SEC_CH_UA, FIREFOX_UA } = require('./constants');
 
 function getSession() {
@@ -36,8 +37,14 @@ function configureSession() {
     callback({ requestHeaders: headers });
   });
 
-  const allowed = new Set(['media', 'fullscreen', 'notifications', 'clipboard-sanitized-write']);
-  ses.setPermissionRequestHandler((wc, permission, cb) => cb(allowed.has(permission)));
+  // Nur was die Wiedergabe braucht. Kein Mikrofon/Kamera ("media"): Musik
+  // abspielen braucht keine Aufnahme-Rechte.
+  const allowed = new Set(['fullscreen', 'clipboard-sanitized-write']);
+  ses.setPermissionRequestHandler((wc, permission, cb) => {
+    const ok = allowed.has(permission);
+    if (!ok) log.info(`Berechtigung abgelehnt: ${permission}`);
+    cb(ok);
+  });
 
   return ses;
 }

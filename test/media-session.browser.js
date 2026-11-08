@@ -60,6 +60,34 @@ const capture = preloadSrc.match(/function captureMediaActions\(\) \{[\s\S]*?\n\
   assert(ok);
   console.log('3 Media-Session der Seite funktioniert weiterhin normal: ok');
 
+  // Play/Pause wählt anhand des Videos "play" oder "pause"
+  const playerSrc = require('fs').readFileSync(path.join(__dirname, '..', 'src', 'lib', 'player.js'), 'utf8');
+  const pauseInPage = playerSrc.match(/const PAUSE_IN_PAGE = `([\s\S]*?)`;/)[1];
+  await page.evaluate(() => {
+    const v = document.createElement('video');
+    document.body.appendChild(v);
+    let paused = true;
+    Object.defineProperty(v, 'paused', { get: () => paused });
+    v.play = () => { paused = false; calls.push('video.play'); return Promise.resolve(); };
+    v.pause = () => { paused = true; calls.push('video.pause'); };
+    window.__setPaused = (p) => { paused = p; };
+    calls.length = 0;
+    navigator.mediaSession.setActionHandler('play', () => calls.push('ms.play'));
+    navigator.mediaSession.setActionHandler('pause', () => calls.push('ms.pause'));
+  });
+  assert.strictEqual(await page.evaluate(buildActionScript('playPause')), 'mediasession');
+  await page.evaluate(() => window.__setPaused(false));
+  assert.strictEqual(await page.evaluate(buildActionScript('playPause')), 'mediasession');
+  assert.deepStrictEqual(await page.evaluate(() => calls.slice()), ['ms.play', 'ms.pause']);
+  console.log('4 Play/Pause über Media-Session (play bzw. pause passend zum Video): ok');
+
+  // Pausieren (Sleep-Timer/Standby): Media-Session, und falls das Video weiterläuft, direkt
+  await page.evaluate(() => { calls.length = 0; window.__setPaused(false); });
+  await page.evaluate(`(() => { ${pauseInPage} __pause(); })()`);
+  await page.waitForTimeout(400);
+  assert.deepStrictEqual(await page.evaluate(() => calls.slice()), ['ms.pause', 'video.pause']);
+  console.log('5 Pausieren greift auch, wenn die Seite nicht reagiert: ok');
+
   await browser.close();
   console.log('\nALL BROWSER TESTS PASSED');
 })().catch((e) => { console.error('TEST FAILED:', e); process.exit(1); });

@@ -39,4 +39,10 @@ function appIcon() {
   return cachedIcon || undefined;
 }
 
-module.exports = { hostOf, isInternal, isGoogleAccountsUrl, openExternal, appIcon };
+// Für eigene, lokale Fenster: niemals woanders hin navigieren, keine Pop-ups
+function lockDown(wc) {
+  wc.on('will-navigate', (event) => event.preventDefault());
+  wc.setWindowOpenHandler(({ url }) => { openExternal(url); return { action: 'deny' }; });
+}
+
+module.exports = { hostOf, isInternal, isGoogleAccountsUrl, openExternal, appIcon, lockDown };

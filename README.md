@@ -2,7 +2,7 @@
 
 An unofficial desktop client for YouTube Music on Linux, built with Electron.
 
-**Version 1.8.3** · © 2026 Maximilian Baumbach · [MIT License](LICENSE) · [Deutsch](README.de.md)
+**Version 1.8.4** · © 2026 Maximilian Baumbach · [MIT License](LICENSE) · [Deutsch](README.de.md)
 
 > **Disclaimer:** This is an independent, unofficial project. It is not affiliated with,
 > endorsed by, or sponsored by Google LLC or YouTube. "YouTube" and "YouTube Music" are
@@ -35,7 +35,7 @@ The user interface is currently in German.
 Download the `.deb` from the [Releases](../../releases) page and install it:
 
 ```bash
-sudo apt install ./ytmusic-desktop_1.8.3_amd64.deb
+sudo apt install ./ytmusic-desktop_1.8.4_amd64.deb
 ```
 
 An `AppImage` is also provided for other distributions.
@@ -125,7 +125,7 @@ test/                  automated tests with a mocked Electron
 - `npm test` runs the test suite (no display or Electron download needed).
 - `NODE_PATH=$(npm root -g) node test/media-session.browser.js` runs an additional test in a
   real Chromium (requires Playwright).
-- Pushing a tag like `v1.8.3` builds the `.deb` and `AppImage` on GitHub and attaches them
+- Pushing a tag like `v1.8.4` builds the `.deb` and `AppImage` on GitHub and attaches them
   to a release. The tag must match the version in `package.json`.
 
 ## Uninstall

@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.8.4 – 2026-11-08
+
+- Play/pause also uses YouTube Music's media session actions ("play"/"pause"),
+  chosen by the video state; button and direct video control remain as fallbacks.
+- Sleep timer and pause-on-suspend now pause reliably: media session first, then
+  the video is paused directly if it is still playing.
+- The once-per-second status query no longer runs as a "user gesture", so it can't
+  grant the page privileges reserved for real clicks.
+- After repeated crashes the app shows a page without automatic reload (the old one
+  kept reloading every 15 seconds).
+- Least privilege: microphone/camera and web notification permissions are no longer
+  granted to the page; denied requests are logged.
+- Mini player and Last.fm windows can no longer navigate away or open pop-ups.
+- Without a tray icon (some desktops) the window stays in the taskbar so it can't get lost.
+
 ## 1.8.3 – 2026-11-08
 
 - Fixed: "next" and "previous" now use YouTube Music's own media session actions

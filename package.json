@@ -1,7 +1,7 @@
 {
   "name": "ytmusic-desktop",
   "productName": "YT Music Desktop",
-  "version": "1.8.3",
+  "version": "1.8.4",
   "description": "Inoffizieller Desktop-Client für YouTube Music unter Linux / Unofficial YouTube Music desktop client for Linux",
   "main": "src/main.js",
   "homepage": "https://music.youtube.com",

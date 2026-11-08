@@ -53,7 +53,9 @@ async function poll() {
     // Hängt die Seite, käme die Antwort nie – nach 3 s aufgeben, sonst blieben
     // alle weiteren Abfragen dauerhaft blockiert
     const s = await Promise.race([
-      w.webContents.executeJavaScript(STATE_QUERY, true),
+      // false: die sekündliche Abfrage ist keine Nutzeraktion und darf der Seite
+      // keine Rechte geben, die nur echte Klicks bekommen (z. B. Pop-ups)
+      w.webContents.executeJavaScript(STATE_QUERY, false),
       new Promise((resolve) => setTimeout(() => resolve(null), 3000))
     ]);
     if (!s) return;
@@ -103,8 +105,8 @@ const SELECTORS = {
 // Fallback, falls kein Knopf gefunden wird: die Media-Session-Aktion der Seite
 // (dieselbe, die auch die Medientasten der Tastatur auslösen)
 const MEDIA_ACTION = { next: 'nexttrack', previous: 'previoustrack' };
-// Play/Pause bleibt beim Knopf bzw. <video>: das ist ein Umschalter, die
-// Media-Session kennt nur getrennte "play"- und "pause"-Funktionen.
+// Play/Pause ist ein Umschalter: welche Media-Session-Funktion ("play" oder
+// "pause") passt, entscheidet das Skript anhand des <video>-Zustands.
 
 function run(js) {
   const w = ctx.mainWindow;
@@ -125,8 +127,12 @@ function buildActionScript(name) {
     ? "const v = document.querySelector('video'); if (v) { v.paused ? v.play() : v.pause(); return 'video'; }"
     : '';
   return `(() => {
-    const act = ${mediaAction};
     const handlers = window.__ytmdMediaActions;
+    let act = ${mediaAction};
+    if (${JSON.stringify(name)} === 'playPause') {
+      const v = document.querySelector('video');
+      act = v ? (v.paused ? 'play' : 'pause') : '';
+    }
     if (act && handlers && typeof handlers[act] === 'function') {
       try { handlers[act]({ action: act }); return 'mediasession'; } catch (e) { /* weiter mit Knopf */ }
     }
@@ -165,8 +171,18 @@ function sendMediaKey(name) {
   } catch { /* egal */ }
 }
 
+// Pausieren in der Seite: erst über YouTube Musics eigene Funktion (hält die
+// Oberfläche synchron), und falls das Video danach noch läuft, direkt anhalten
+const PAUSE_IN_PAGE = `const __pause = () => {
+    const v = document.querySelector('video');
+    if (!v || v.paused) return;
+    const h = window.__ytmdMediaActions && window.__ytmdMediaActions.pause;
+    try { if (typeof h === 'function') h({ action: 'pause' }); } catch (e) {}
+    setTimeout(() => { if (!v.paused) v.pause(); }, 300);
+  };`;
+
 function pause() {
-  return run("(() => { const v = document.querySelector('video'); if (v && !v.paused) { const b = document.querySelector('ytmusic-player-bar #play-pause-button'); if (b) b.click(); else v.pause(); } })()");
+  return run(`(() => { ${PAUSE_IN_PAGE} __pause(); })()`);
 }
 
 function seek(seconds) {
@@ -177,6 +193,7 @@ function seek(seconds) {
 // die ursprüngliche Lautstärke wiederherstellen
 function fadeOutAndPause(seconds = 8) {
   return run(`new Promise((done) => {
+    ${PAUSE_IN_PAGE}
     const v = document.querySelector('video');
     if (!v || v.paused) return done();
     const start = v.volume, steps = ${Math.round(seconds * 10)};
@@ -186,9 +203,8 @@ function fadeOutAndPause(seconds = 8) {
       v.volume = Math.max(0, start * (1 - i / steps));
       if (i >= steps) {
         clearInterval(t);
-        const b = document.querySelector('ytmusic-player-bar #play-pause-button');
-        if (b) b.click(); else v.pause();
-        setTimeout(() => { v.volume = start; done(); }, 400);
+        __pause();
+        setTimeout(() => { v.volume = start; done(); }, 500);
       }
     }, 100);
   })`);

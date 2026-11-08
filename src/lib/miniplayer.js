@@ -8,7 +8,7 @@ const path = require('path');
 const ctx = require('./context');
 const settings = require('./settings');
 const player = require('./player');
-const { appIcon } = require('./util');
+const { appIcon, lockDown } = require('./util');
 
 const WIDTH = 340;
 const HEIGHT = 112;
@@ -64,6 +64,7 @@ function open() {
     }
   });
   ctx.miniWindow = w;
+  lockDown(w.webContents);
   w.setAlwaysOnTop(true, 'floating');
   w.loadFile(path.join(__dirname, '..', 'windows', 'mini', 'index.html'));
   // Unter Linux wird skipTaskbar beim Erstellen ignoriert – nach jedem Anzeigen setzen

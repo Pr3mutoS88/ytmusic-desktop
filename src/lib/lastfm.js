@@ -17,7 +17,7 @@ const settings = require('./settings');
 const log = require('./log');
 const { readJson, writeJson } = require('./storage');
 const { notify } = require('./notifications');
-const { appIcon } = require('./util');
+const { appIcon, lockDown } = require('./util');
 
 const API = 'https://ws.audioscrobbler.com/2.0/';
 const MAX_QUEUE = 200;
@@ -286,6 +286,7 @@ function openSettings() {
     }
   });
   settingsWindow.setMenu(null);
+  lockDown(settingsWindow.webContents);
   settingsWindow.loadFile(path.join(__dirname, '..', 'windows', 'lastfm', 'index.html'));
   settingsWindow.once('ready-to-show', () => settingsWindow.show());
   settingsWindow.on('closed', () => { settingsWindow = null; });
