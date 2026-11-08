@@ -9,6 +9,7 @@
 // auf die Benachrichtigungen, Mini-Player, Sleep-Timer und Last.fm reagieren.
 
 const ctx = require('./context');
+const log = require('./log');
 
 const POLL_MS = 1000;
 
@@ -79,11 +80,29 @@ function start() {
 // ---------------------------------------------------------------------------
 // Steuerung über die Buttons der Weboberfläche
 // ---------------------------------------------------------------------------
+// Pro Aktion eine Liste von Suchmustern, die STRENG NACHEINANDER geprüft werden.
+// (Eine Komma-Liste in querySelector nähme den ersten Treffer auf der ganzen
+// Seite – z. B. einen Karussell-Pfeil der Startseite statt "Nächster Titel".)
 const SELECTORS = {
-  playPause: 'ytmusic-player-bar #play-pause-button, #play-pause-button',
-  next: 'ytmusic-player-bar .next-button, .next-button',
-  previous: 'ytmusic-player-bar .previous-button, .previous-button'
+  playPause: [
+    'ytmusic-player-bar #play-pause-button',
+    '#play-pause-button'
+  ],
+  next: [
+    'ytmusic-player-bar .next-button',
+    'ytmusic-player-bar [aria-label*="Nächster"]',
+    'ytmusic-player-bar [aria-label*="Next"]'
+  ],
+  previous: [
+    'ytmusic-player-bar .previous-button',
+    'ytmusic-player-bar [aria-label*="Vorheriger"]',
+    'ytmusic-player-bar [aria-label*="Previous"]'
+  ]
 };
+
+// Fallback, falls kein Knopf gefunden wird: die Media-Session-Aktion der Seite
+// (dieselbe, die auch die Medientasten der Tastatur auslösen)
+const MEDIA_ACTION = { next: 'nexttrack', previous: 'previoustrack' };
 
 function run(js) {
   const w = ctx.mainWindow;
@@ -91,12 +110,43 @@ function run(js) {
   return w.webContents.executeJavaScript(js, true).catch(() => {});
 }
 
-function action(name) {
-  const sel = JSON.stringify(SELECTORS[name]);
+// Erzeugt das Skript, das in der Seite den passenden Knopf sucht und klickt.
+// Gibt zurück, welcher Weg funktioniert hat ('button', 'video', 'none').
+function buildActionScript(name) {
+  const selectors = JSON.stringify(SELECTORS[name] || []);
   const fallback = name === 'playPause'
-    ? "const v = document.querySelector('video'); if (v) { v.paused ? v.play() : v.pause(); }"
+    ? "const v = document.querySelector('video'); if (v) { v.paused ? v.play() : v.pause(); return 'video'; }"
     : '';
-  return run(`(() => { const b = document.querySelector(${sel}); if (b) b.click(); else { ${fallback} } })()`);
+  return `(() => {
+    const usable = (el) => el && !el.disabled && el.getAttribute('aria-disabled') !== 'true'
+      && el.getClientRects().length > 0;
+    for (const sel of ${selectors}) {
+      const b = document.querySelector(sel);
+      if (usable(b)) { b.click(); return 'button'; }
+    }
+    ${fallback}
+    return 'none';
+  })()`;
+}
+
+async function action(name) {
+  const result = await run(buildActionScript(name));
+  if (result === 'none') {
+    log.warn(`Player: kein Knopf für "${name}" gefunden`);
+    // Letzter Ausweg für Vor/Zurück: Medientaste an die Seite schicken
+    if (MEDIA_ACTION[name]) sendMediaKey(name);
+  }
+  return result;
+}
+
+function sendMediaKey(name) {
+  const w = ctx.mainWindow;
+  if (!w || w.isDestroyed()) return;
+  const keyCode = name === 'next' ? 'MediaNextTrack' : 'MediaPreviousTrack';
+  try {
+    w.webContents.sendInputEvent({ type: 'keyDown', keyCode });
+    w.webContents.sendInputEvent({ type: 'keyUp', keyCode });
+  } catch { /* egal */ }
 }
 
 function pause() {
@@ -128,4 +178,4 @@ function fadeOutAndPause(seconds = 8) {
   })`);
 }
 
-module.exports = { start, getState, action, pause, seek, fadeOutAndPause };
+module.exports = { start, getState, action, pause, seek, fadeOutAndPause, buildActionScript };

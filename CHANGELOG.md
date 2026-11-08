@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.1 – 2026-11-08
+
+- Fixed: "next" and "previous" (mini player, tray, menu, shortcuts) could click a carousel
+  arrow on the page instead of the player bar button. Buttons are now looked up strictly
+  in the player bar, skipping hidden or disabled ones, with a media-key fallback.
+
 ## 1.8.0 – 2026-11-07
 
 - Updated to Electron 45 (Electron 39 is end-of-life and no longer receives security fixes)
