@@ -1,54 +1,151 @@
 name: Release
 
-# Baut bei jedem Versions-Tag (z. B. v1.8.5) ein .deb und ein AppImage
-# und hängt beides an ein GitHub-Release.
+# Veröffentlicht automatisch neue Versionen – nachts, sobald sich seit dem
+# letzten Release etwas an der App oder ihren Abhängigkeiten geändert hat
+# (typisch: ein Electron-Sicherheitsupdate, das Dependabot übernommen hat).
 #
-# Sicherheit:
-# - fremde Bausteine nur mit fest eingetragenem Commit (Dependabot hält sie aktuell)
-# - das Release wird mit GitHubs eigener Kommandozeile "gh" angelegt; der
-#   Schreib-Token steht ausschließlich diesem einen Schritt zur Verfügung
+# Ergebnis:
+#   1. GitHub-Release mit .deb, AppImage und Prüfsummen
+#   2. signierte apt-Paketquelle auf GitHub Pages – alle eingerichteten
+#      Rechner bekommen das Update über die Aktualisierungsverwaltung
+#
+# Einmalig nötig: Secret APT_SIGNING_KEY (privater Signierschlüssel) und
+# Settings → Pages → Source: "GitHub Actions". Siehe RELEASING.md.
 on:
-  push:
-    tags: ['v*']
+  schedule:
+    - cron: '17 3 * * *'   # täglich 03:17 UTC
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Auch ohne Änderungen neu veröffentlichen'
+        type: boolean
+        default: false
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # Tag und GitHub-Release anlegen
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      version: ${{ steps.plan.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-      - name: Versionsnummer prüfen
+
+      - name: Gibt es etwas zu veröffentlichen?
+        id: plan
+        env:
+          FORCE: ${{ inputs.force || 'false' }}
         run: |
-          TAG="${GITHUB_REF_NAME#v}"
-          PKG="$(node -p "require('./package.json').version")"
-          if [ "$TAG" != "$PKG" ]; then
-            echo "Tag v$TAG passt nicht zu package.json ($PKG)"; exit 1
-          fi
-      - name: package-lock.json erforderlich
-        run: test -f package-lock.json || { echo "Release nur mit package-lock.json (feste Versionen)"; exit 1; }
+          bash scripts/release-plan.sh | tee -a "$GITHUB_OUTPUT"
+
       - name: Abhängigkeiten (feste Versionen)
+        if: steps.plan.outputs.publish == 'true'
         run: npm ci --no-audit --no-fund
-      - name: Bekannte Schwachstellen
-        run: npm audit --omit=optional --audit-level=high
+
+      - name: Schwachstellen in der App (blockierend)
+        if: steps.plan.outputs.publish == 'true'
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Schwachstellen in Bauwerkzeugen (nur Hinweis)
+        if: steps.plan.outputs.publish == 'true'
+        run: npm audit --audit-level=high || echo "::warning::npm audit meldet Funde in Bauwerkzeugen (nicht Teil der App)"
+
       - name: Tests
+        if: steps.plan.outputs.publish == 'true'
         run: npm test
+
+      - name: Version setzen
+        if: steps.plan.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
+
       - name: Pakete bauen
-        run: npx electron-builder --linux deb AppImage --publish never
+        if: steps.plan.outputs.publish == 'true'
+        run: |
+          for attempt in 1 2 3; do
+            npx electron-builder --linux deb AppImage --publish never && exit 0
+            echo "::warning::Build fehlgeschlagen (Versuch $attempt/3), neuer Versuch in 30 s"
+            sleep 30
+          done
+          exit 1
+
+      - name: Signierschlüssel laden
+        if: steps.plan.outputs.publish == 'true'
+        id: key
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          if [ -z "$APT_SIGNING_KEY" ]; then
+            echo "::error::Secret APT_SIGNING_KEY fehlt – siehe RELEASING.md"; exit 1
+          fi
+          printf '%s\n' "$APT_SIGNING_KEY" | gpg --batch --import
+          fpr="$(gpg --batch --list-secret-keys --with-colons | awk -F: '/^fpr:/ {print $10; exit}')"
+          echo "fingerprint=$fpr" >> "$GITHUB_OUTPUT"
+
+      - name: apt-Paketquelle erzeugen
+        if: steps.plan.outputs.publish == 'true'
+        env:
+          FPR: ${{ steps.key.outputs.fingerprint }}
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          repo="${GITHUB_REPOSITORY#*/}"
+          if [ "${repo,,}" = "$owner.github.io" ]; then
+            base="https://$owner.github.io"
+          else
+            base="https://$owner.github.io/$repo"
+          fi
+          mkdir -p debs && cp dist/*.deb debs/
+          bash scripts/build-apt-repo.sh debs site "$base" "$FPR"
+
       - name: Prüfsummen
+        if: steps.plan.outputs.publish == 'true'
         run: cd dist && sha256sum *.deb *.AppImage > SHA256SUMS.txt
-      - name: Release veröffentlichen
+
+      - name: Tag und GitHub-Release
+        if: steps.plan.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.plan.outputs.version }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
+          git tag "v$VERSION"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "v$VERSION"
+          gh release create "v$VERSION" \
             dist/*.deb dist/*.AppImage dist/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" \
-            --title "YT Music Desktop ${GITHUB_REF_NAME#v}" \
+            --title "YT Music Desktop $VERSION" \
             --generate-notes
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: steps.plan.outputs.publish == 'true'
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Paketquelle auf GitHub Pages veröffentlichen
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

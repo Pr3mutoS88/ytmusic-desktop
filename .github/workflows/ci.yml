@@ -22,9 +22,13 @@ jobs:
           node-version: 22
       - name: Syntax prüfen
         run: for f in $(find src test -name '*.js'); do node --check "$f"; done
-      - name: Abhängigkeiten (nur mit package-lock.json)
-        run: if [ -f package-lock.json ]; then npm ci --no-audit --no-fund --ignore-scripts; fi
+      - name: Abhängigkeiten (feste Versionen)
+        run: npm ci --no-audit --no-fund --ignore-scripts
       - name: Tests
         run: npm test
-      - name: Bekannte Schwachstellen in Abhängigkeiten
-        run: if [ -f package-lock.json ]; then npm audit --omit=optional --audit-level=high; fi
+      - name: Schwachstellen in der App (blockierend)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Schwachstellen in Bauwerkzeugen (nur Hinweis)
+        run: npm audit --audit-level=high || echo "::warning::npm audit meldet Funde in Bauwerkzeugen (nicht Teil der App)"
+      - name: Skripte prüfen
+        run: for f in *.sh scripts/*.sh; do bash -n "$f"; done

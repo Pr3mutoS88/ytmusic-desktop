@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.8.6 – 2026-12-07
+
+- **Security:** Electron 45.2.3 → 45.6.1. Includes the fix for CVE-2026-125350, an actively
+  exploited use-after-free in Chromium's libxslt (fixed in 45.3.0), plus all later Chromium,
+  V8 and FFmpeg security backports.
+- **Automatic updates:** signed apt repository on GitHub Pages. Computers set up once with
+  `setup.sh` receive new versions through the Update Manager / `apt upgrade`.
+- Fully automated release pipeline: Dependabot checks daily for Electron updates within the
+  same major version, a workflow merges them after green tests, and a nightly workflow
+  builds, tags, releases and updates the apt repository. Major versions stay manual.
+- `setup.sh` verifies the signing key by fingerprint and aborts if the repository cannot be
+  loaded instead of reporting success.
+- Security gate: vulnerabilities in the shipped app block every release; findings in build
+  tools (electron-builder dependencies) are reported as warnings.
+- New: `RELEASING.md` (one-time setup and operation), `scripts/build-apt-repo.sh`,
+  `scripts/release-plan.sh`, `scripts/setup-apt-template.sh`.
+- Docs: corrected the earlier claim that `build-deb.sh` picks up new Electron versions by
+  itself – with the lock file, updates need `npm update` (now automated).
+
 ## 1.8.5 – 2026-11-08
 
 Security hardening:

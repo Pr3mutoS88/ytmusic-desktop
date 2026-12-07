@@ -2,7 +2,7 @@
 
 Inoffizieller Desktop-Client für YouTube Music unter Linux, gebaut mit Electron.
 
-**Version 1.8.5** · © 2026 Maximilian Baumbach · [MIT-Lizenz](LICENSE) · [English](README.md)
+**Version 1.8.6** · © 2026 Maximilian Baumbach · [MIT-Lizenz](LICENSE) · [English](README.md)
 
 > **Hinweis:** Dies ist ein unabhängiges, inoffizielles Projekt. Es steht in keiner
 > Verbindung zu Google LLC oder YouTube und wird von diesen weder unterstützt noch
@@ -29,15 +29,37 @@ Inoffizieller Desktop-Client für YouTube Music unter Linux, gebaut mit Electron
 
 ## Installation
 
-### Fertiges Paket
+### Empfohlen: Paketquelle mit automatischen Updates
+
+Einmal pro Rechner einrichten (Linux Mint / Ubuntu / Debian):
+
+```bash
+wget -qO /tmp/ytmusic-setup.sh https://GITHUB-NAME.github.io/ytmusic-desktop/setup.sh
+less /tmp/ytmusic-setup.sh      # optional: Skript ansehen
+sudo bash /tmp/ytmusic-setup.sh
+```
+
+Das Skript prüft den Signierschlüssel anhand seines Fingerprints, richtet die Paketquelle ein
+und installiert die App. Eine bereits per `.deb` installierte Version wird dabei übernommen –
+Anmeldung und Einstellungen bleiben erhalten.
+
+Danach kommen neue Versionen wie bei jedem anderen Programm über die
+**Aktualisierungsverwaltung** bzw. `sudo apt upgrade`. Ganz ohne Zutun:
+
+```bash
+sudo mintupdate-automation upgrade enable
+```
+
+### Einzelnes Paket
 
 Das `.deb` von der Seite [Releases](../../releases) herunterladen und installieren:
 
 ```bash
-sudo apt install ./ytmusic-desktop_1.8.5_amd64.deb
+sudo apt install ./ytmusic-desktop_<version>_amd64.deb
 ```
 
-Für andere Distributionen gibt es zusätzlich ein `AppImage`.
+So installiert, gibt es **keine** automatischen Updates. Für andere Distributionen gibt es
+zusätzlich ein `AppImage`.
 
 > **AppImage unter Ubuntu 24.04 / Linux Mint 22:** AppImages starten dort wegen einer
 > AppArmor-Einschränkung oft nicht. **Nicht** mit `--no-sandbox` umgehen – das schaltet die
@@ -57,14 +79,22 @@ bash install.sh           # baut und installiert in einem Schritt (Linux Mint / 
 
 Ohne Installation ausprobieren: `npm install && npm start`
 
-Beim ersten Build entsteht `package-lock.json`. Diese Datei im Repository behalten: Spätere
-Builds nutzen dann `npm ci` und installieren exakt dieselben, geprüften Versionen.
+Gebaut wird mit `npm ci` exakt nach `package-lock.json`. Neuere Electron-Versionen kommen
+deshalb **nicht** von selbst in einen lokalen Build – dafür `npm update` ausführen und die
+geänderte `package-lock.json` übernehmen.
 
-### Aktuell halten
+### Wie Updates entstehen
 
-Die installierte App aktualisiert sich nicht selbst. Electron erhält regelmäßig
-Sicherheitsupdates – deshalb etwa einmal im Monat neu bauen (`./build-deb.sh` holt die
-neueste Electron-Patch-Version) oder das neueste Release installieren.
+Electron erhält regelmäßig Sicherheitsupdates. Das Repository hält die App automatisch aktuell:
+
+1. **Dependabot** prüft täglich auf neue Electron-Versionen derselben Hauptversion.
+2. Der Workflow **Dependabot-Updates übernehmen** führt die Tests aus und übernimmt das Update.
+3. Der Workflow **Release** baut nachts eine neue Version, legt ein GitHub-Release an und
+   aktualisiert die signierte Paketquelle auf GitHub Pages.
+4. Alle eingerichteten Rechner bekommen das Update über die Aktualisierungsverwaltung.
+
+Neue Electron-*Hauptversionen* kommen als eigener Pull Request und werden von Hand geprüft.
+Einrichtung und Betrieb der Pipeline: [RELEASING.md](RELEASING.md).
 
 ## Anmeldung – und was die App dabei tut
 
@@ -144,8 +174,11 @@ test/                  automatische Tests mit nachgebautem Electron
 - `npm test` führt die Tests aus (ohne Bildschirm und ohne Electron-Download).
 - `NODE_PATH=$(npm root -g) node test/media-session.browser.js` führt zusätzlich einen Test
   in echtem Chromium aus (benötigt Playwright).
-- Ein Tag wie `v1.8.5` baut auf GitHub automatisch `.deb` und `AppImage` und hängt sie an
-  ein Release. Der Tag muss zur Version in `package.json` passen.
+- Releases entstehen automatisch (siehe „Wie Updates entstehen“). Für neue Funktionen die
+  Version in `package.json` von Hand erhöhen – der nächste Release übernimmt sie.
+  Sofort veröffentlichen: Actions → Release → „Run workflow“.
+- `scripts/build-apt-repo.sh` erzeugt die signierte Paketquelle, `scripts/release-plan.sh`
+  bestimmt die nächste Versionsnummer.
 
 ## Sicherheit
 
@@ -155,6 +188,7 @@ Sicherheitsmodell und Meldeweg für Sicherheitslücken: siehe [SECURITY.md](SECU
 
 ```bash
 sudo apt remove ytmusic-desktop
+sudo rm -f /etc/apt/sources.list.d/ytmusic-desktop.sources /etc/apt/keyrings/ytmusic-desktop.asc
 rm -f ~/.config/autostart/ytmusic-desktop.desktop
 rm -rf ~/.config/"YT Music Desktop"   # optional: Sitzung und Einstellungen löschen
 ```

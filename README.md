@@ -2,7 +2,7 @@
 
 An unofficial desktop client for YouTube Music on Linux, built with Electron.
 
-**Version 1.8.5** · © 2026 Maximilian Baumbach · [MIT License](LICENSE) · [Deutsch](README.de.md)
+**Version 1.8.6** · © 2026 Maximilian Baumbach · [MIT License](LICENSE) · [Deutsch](README.de.md)
 
 > **Disclaimer:** This is an independent, unofficial project. It is not affiliated with,
 > endorsed by, or sponsored by Google LLC or YouTube. "YouTube" and "YouTube Music" are
@@ -30,15 +30,36 @@ The user interface is currently in German.
 
 ## Installation
 
-### Ready-made package
+### Recommended: package repository with automatic updates
+
+Set up once per computer (Linux Mint / Ubuntu / Debian):
+
+```bash
+wget -qO /tmp/ytmusic-setup.sh https://GITHUB-NAME.github.io/ytmusic-desktop/setup.sh
+less /tmp/ytmusic-setup.sh      # optional: review the script
+sudo bash /tmp/ytmusic-setup.sh
+```
+
+The script verifies the signing key by its fingerprint, adds the repository and installs the
+app. A version installed earlier from a `.deb` is taken over; sign-in and settings are kept.
+
+From then on, new versions arrive like any other program through the **Update Manager** or
+`sudo apt upgrade`. Fully hands-off on Linux Mint:
+
+```bash
+sudo mintupdate-automation upgrade enable
+```
+
+### Single package
 
 Download the `.deb` from the [Releases](../../releases) page and install it:
 
 ```bash
-sudo apt install ./ytmusic-desktop_1.8.5_amd64.deb
+sudo apt install ./ytmusic-desktop_<version>_amd64.deb
 ```
 
-An `AppImage` is also provided for other distributions.
+Installed this way there are **no** automatic updates. An `AppImage` is also provided for
+other distributions.
 
 > **AppImage on Ubuntu 24.04 / Linux Mint 22:** AppImages often fail to start there
 > because of an AppArmor restriction. **Do not** use `--no-sandbox` as a workaround –
@@ -58,14 +79,21 @@ bash install.sh           # builds and installs in one step (Linux Mint / Ubuntu
 
 Try it without installing: `npm install && npm start`
 
-The first build creates `package-lock.json`. Keep it in the repository: later builds then
-use `npm ci` and install exactly the same, verified dependency versions.
+Builds use `npm ci` exactly as pinned in `package-lock.json`, so newer Electron releases do
+**not** reach a local build by themselves – run `npm update` and commit the changed lock file.
 
-### Keep it up to date
+### How updates are made
 
-The installed app does not update itself. Electron ships security fixes regularly, so
-rebuild about once a month (`./build-deb.sh` picks up the newest Electron patch release)
-or install the latest release.
+Electron ships security fixes regularly. The repository keeps the app up to date by itself:
+
+1. **Dependabot** checks daily for new Electron releases within the same major version.
+2. The **Dependabot-Updates übernehmen** workflow runs the tests and merges the update.
+3. The **Release** workflow builds a new version at night, creates a GitHub release and
+   updates the signed package repository on GitHub Pages.
+4. Every computer set up with the repository receives the update through the Update Manager.
+
+New Electron *major* versions arrive as a separate pull request and are reviewed by hand.
+Setting up and running the pipeline: [RELEASING.md](RELEASING.md).
 
 ## Signing in – and what the app does
 
@@ -142,8 +170,11 @@ test/                  automated tests with a mocked Electron
 - `npm test` runs the test suite (no display or Electron download needed).
 - `NODE_PATH=$(npm root -g) node test/media-session.browser.js` runs an additional test in a
   real Chromium (requires Playwright).
-- Pushing a tag like `v1.8.5` builds the `.deb` and `AppImage` on GitHub and attaches them
-  to a release. The tag must match the version in `package.json`.
+- Releases are created automatically (see “How updates are made”). For new features, raise the
+  version in `package.json` by hand – the next release picks it up. To publish right away:
+  Actions → Release → “Run workflow”.
+- `scripts/build-apt-repo.sh` builds the signed package repository, `scripts/release-plan.sh`
+  determines the next version number.
 
 ## Security
 
@@ -153,6 +184,7 @@ See [SECURITY.md](SECURITY.md) for the security model and how to report vulnerab
 
 ```bash
 sudo apt remove ytmusic-desktop
+sudo rm -f /etc/apt/sources.list.d/ytmusic-desktop.sources /etc/apt/keyrings/ytmusic-desktop.asc
 rm -f ~/.config/autostart/ytmusic-desktop.desktop
 rm -rf ~/.config/"YT Music Desktop"   # optional: remove session and settings
 ```

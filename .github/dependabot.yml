@@ -1,15 +1,21 @@
-# Meldet neue Versionen von Abhängigkeiten als Pull Request – vor allem
-# Sicherheitsupdates für Electron und die festgenagelten GitHub-Bausteine.
+# Hält Electron & Co. aktuell.
+# - Updates innerhalb der Hauptversion (Gruppe "electron-sicher") werden täglich
+#   geprüft und vom Workflow dependabot-automerge.yml nach grünen Tests
+#   automatisch übernommen; der Release-Workflow veröffentlicht sie nachts.
+# - Neue Hauptversionen kommen als eigener Pull Request zur Prüfung.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      interval: daily
+      time: "02:00"
+      timezone: Europe/Berlin
     open-pull-requests-limit: 5
     groups:
-      electron:
+      electron-sicher:
         patterns: ['electron', 'electron-builder']
+        update-types: ['minor', 'patch']
 
   - package-ecosystem: github-actions
     directory: /

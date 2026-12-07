@@ -1,0 +1,38 @@
+name: Dependabot-Updates übernehmen
+
+# Übernimmt Electron-/electron-builder-Updates innerhalb derselben
+# Hauptversion automatisch, sobald die Tests grün sind. Neue Hauptversionen
+# (z. B. Electron 46) kommen als eigener Pull Request und bleiben zur
+# Prüfung offen – sie können Änderungen an der App erfordern.
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  automerge:
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      contains(github.event.pull_request.title, 'electron-sicher')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Abhängigkeiten
+        run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Tests
+        run: npm test
+      - name: Schwachstellen in der App
+        run: npm audit --omit=dev --audit-level=high
+      - name: Übernehmen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --squash --delete-branch "$PR_URL"

@@ -21,6 +21,8 @@ browser engine), please always use the newest version.
 - The Firefox sign-in import only reads a local copy of Firefox's cookie database and
   copies YouTube/Google cookies into the app. Nothing is sent anywhere.
 - Last.fm secrets are encrypted with the system keyring when available.
+- Updates via the package repository are signed (ed25519). `setup.sh` only installs the key
+  whose fingerprint is embedded in it, and apt rejects unsigned or altered packages.
 - Never start the app with `--no-sandbox`.
 
 ---
@@ -47,4 +49,7 @@ Browser-Engine) enthält, bitte immer die aktuelle Version verwenden.
   übernimmt YouTube-/Google-Cookies in die App. Es wird nichts verschickt.
 - Last.fm-Geheimnisse werden – sofern verfügbar – über den System-Schlüsselbund
   verschlüsselt.
+- Updates über die Paketquelle sind signiert (ed25519). `setup.sh` installiert nur den
+  Schlüssel mit dem darin hinterlegten Fingerprint, und apt weist unsignierte oder
+  veränderte Pakete zurück.
 - Die App niemals mit `--no-sandbox` starten.
