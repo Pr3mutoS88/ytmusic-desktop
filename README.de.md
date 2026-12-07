@@ -34,7 +34,7 @@ Inoffizieller Desktop-Client für YouTube Music unter Linux, gebaut mit Electron
 Einmal pro Rechner einrichten (Linux Mint / Ubuntu / Debian):
 
 ```bash
-wget -qO /tmp/ytmusic-setup.sh https://GITHUB-NAME.github.io/ytmusic-desktop/setup.sh
+wget -qO /tmp/ytmusic-setup.sh https://pr3mutos88.github.io/ytmusic-desktop/setup.sh
 less /tmp/ytmusic-setup.sh      # optional: Skript ansehen
 sudo bash /tmp/ytmusic-setup.sh
 ```

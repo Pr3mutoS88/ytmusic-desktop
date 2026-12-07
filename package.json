@@ -4,7 +4,7 @@
   "version": "1.8.6",
   "description": "Inoffizieller Desktop-Client für YouTube Music unter Linux / Unofficial YouTube Music desktop client for Linux",
   "main": "src/main.js",
-  "homepage": "https://music.youtube.com",
+  "homepage": "https://github.com/pr3mutos88/ytmusic-desktop",
   "desktopName": "ytmusic-desktop.desktop",
   "author": {
     "name": "Maximilian Baumbach",

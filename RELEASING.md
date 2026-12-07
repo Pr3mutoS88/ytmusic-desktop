@@ -31,7 +31,7 @@ alle eingerichteten Rechner: Aktualisierungsverwaltung / apt upgrade
 
 ## Einmalige Einrichtung
 
-Alle Befehle im Projektordner ausführen. `GITHUB-NAME` durch deinen GitHub-Namen ersetzen.
+Alle Befehle im Projektordner ausführen. `pr3mutos88` durch deinen GitHub-Namen ersetzen.
 
 ### 1. GitHub-Kommandozeile installieren und anmelden
 
@@ -43,7 +43,7 @@ gh auth login          # GitHub.com → HTTPS → im Browser anmelden
 ### 2. Repository anlegen und hochladen (öffentlich)
 
 ```bash
-gh repo create GITHUB-NAME/ytmusic-desktop --public --source=. --push
+gh repo create pr3mutos88/ytmusic-desktop --public --source=. --push
 git push --tags
 ```
 
@@ -69,7 +69,7 @@ jedem Rechner das Einrichtungsskript erneut ausführen.
 ### 4. GitHub Pages einschalten
 
 ```bash
-gh api -X POST repos/GITHUB-NAME/ytmusic-desktop/pages -f build_type=workflow
+gh api -X POST repos/pr3mutos88/ytmusic-desktop/pages -f build_type=workflow
 ```
 
 (Alternativ im Browser: Settings → Pages → Source: **GitHub Actions**.)
@@ -81,12 +81,12 @@ gh workflow run release.yml -f force=true
 gh run watch
 ```
 
-Danach ist die Paketquelle unter `https://GITHUB-NAME.github.io/ytmusic-desktop/` erreichbar.
+Danach ist die Paketquelle unter `https://pr3mutos88.github.io/ytmusic-desktop/` erreichbar.
 
 ### 6. Jeden Rechner einmal einrichten
 
 ```bash
-wget -qO /tmp/ytmusic-setup.sh https://GITHUB-NAME.github.io/ytmusic-desktop/setup.sh
+wget -qO /tmp/ytmusic-setup.sh https://pr3mutos88.github.io/ytmusic-desktop/setup.sh
 sudo bash /tmp/ytmusic-setup.sh
 sudo mintupdate-automation upgrade enable   # optional: Updates ganz automatisch
 ```

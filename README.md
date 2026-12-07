@@ -35,7 +35,7 @@ The user interface is currently in German.
 Set up once per computer (Linux Mint / Ubuntu / Debian):
 
 ```bash
-wget -qO /tmp/ytmusic-setup.sh https://GITHUB-NAME.github.io/ytmusic-desktop/setup.sh
+wget -qO /tmp/ytmusic-setup.sh https://pr3mutos88.github.io/ytmusic-desktop/setup.sh
 less /tmp/ytmusic-setup.sh      # optional: review the script
 sudo bash /tmp/ytmusic-setup.sh
 ```
