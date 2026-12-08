@@ -2,7 +2,7 @@
 # Erzeugt aus fertigen .deb-Paketen eine signierte apt-Paketquelle.
 # Creates a signed apt repository from finished .deb packages.
 #
-#   scripts/build-apt-repo.sh <deb-ordner> <ziel-ordner> <basis-url> <gpg-fingerprint>
+#   scripts/build-apt-repo.sh <deb-ordner> <ziel-ordner> <basis-url> <gpg-fingerprint> [repo-url]
 #
 # Ergebnis (wird z. B. auf GitHub Pages veröffentlicht):
 #   pool/main/*.deb
@@ -10,13 +10,14 @@
 #   dists/stable/Release, InRelease (signiert), Release.gpg
 #   ytmusic-desktop.asc   öffentlicher Schlüssel
 #   setup.sh              Einrichtung pro Rechner (URL + Fingerprint eingesetzt)
-#   index.html            kurze Anleitung
+#   index.html, img/      Produktseite mit Screenshots (scripts/site-template.html,
+#                         docs/screenshots/)
 #
 # Benötigt: dpkg-scanpackages (dpkg-dev), gzip, gpg mit dem geheimen Schlüssel.
 set -euo pipefail
 
-if [ "$#" -ne 4 ]; then
-  echo "Aufruf: $0 <deb-ordner> <ziel-ordner> <basis-url> <gpg-fingerprint>" >&2
+if [ "$#" -lt 4 ] || [ "$#" -gt 5 ]; then
+  echo "Aufruf: $0 <deb-ordner> <ziel-ordner> <basis-url> <gpg-fingerprint> [repo-url]" >&2
   exit 2
 fi
 
@@ -24,6 +25,8 @@ DEB_DIR="$1"
 OUT="$2"
 BASE_URL="${3%/}"
 FPR="$4"
+REPO_URL="${5:-https://github.com}"
+REPO_URL="${REPO_URL%/}"
 SUITE="stable"
 COMPONENT="main"
 ARCH="amd64"
@@ -90,28 +93,19 @@ sed -e "s#@REPO_URL@#${BASE_URL}#g" -e "s#@FINGERPRINT@#${FPR}#g" \
   "$HERE/setup-apt-template.sh" > "$OUT/setup.sh"
 chmod 0644 "$OUT/setup.sh"
 
-# Kurze Startseite
+# Produktseite mit Screenshots
 VERSION="$(dpkg-deb -f "${debs[0]}" Version)"
-cat > "$OUT/index.html" <<EOF
-<!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>YT Music Desktop – Paketquelle</title>
-<style>
-  body{font-family:system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;line-height:1.5;background:#fbfbf8;color:#1a1a1a}
-  pre{background:#14161a;color:#f2efea;padding:1rem;border-radius:8px;overflow-x:auto}
-  code{font-family:ui-monospace,monospace}
-  @media (prefers-color-scheme:dark){body{background:#121214;color:#f2efea}}
-</style></head><body>
-<h1>YT Music Desktop – Paketquelle</h1>
-<p>Aktuelle Version: <b>${VERSION}</b></p>
-<h2>Einmalig pro Rechner einrichten</h2>
-<pre><code>wget -qO /tmp/ytmusic-setup.sh ${BASE_URL}/setup.sh
-less /tmp/ytmusic-setup.sh      # optional: Skript ansehen
-sudo bash /tmp/ytmusic-setup.sh</code></pre>
-<p>Danach kommen Updates über die Aktualisierungsverwaltung bzw. <code>sudo apt upgrade</code>.</p>
-<p>Fingerprint des Signierschlüssels:<br><code>${FPR}</code></p>
-<p>Inoffizielles Projekt, nicht mit Google oder YouTube verbunden.</p>
-</body></html>
-EOF
+sed -e "s#@VERSION@#${VERSION}#g" -e "s#@BASE_URL@#${BASE_URL}#g" \
+    -e "s#@REPO_URL@#${REPO_URL}#g" -e "s#@FINGERPRINT@#${FPR}#g" \
+  "$HERE/site-template.html" > "$OUT/index.html"
+if grep -q '@[A-Z_]*@' "$OUT/index.html"; then
+  echo "Produktseite enthält noch Platzhalter" >&2
+  exit 1
+fi
+SHOTS="$HERE/../docs/screenshots"
+if [ -d "$SHOTS" ]; then
+  mkdir -p "$OUT/img"
+  cp -- "$SHOTS"/*.png "$OUT/img/"
+fi
 
 echo "Paketquelle erstellt: $OUT (Version $VERSION, Schlüssel $FPR)"

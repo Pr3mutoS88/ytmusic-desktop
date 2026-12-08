@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YT Music Desktop – YouTube Music als Linux-App</title>
+<meta name="description" content="Inoffizieller Desktop-Client für YouTube Music unter Linux: Tray, Mini-Player, Medientasten, Last.fm und automatische Updates per apt.">
+<meta property="og:title" content="YT Music Desktop">
+<meta property="og:description" content="YouTube Music als echte Linux-App – im Tray, mit Mini-Player und automatischen Updates.">
+<meta property="og:image" content="@BASE_URL@/img/hauptfenster.png">
+<style>
+  :root {
+    --bg: #121214; --bg2: #18181b; --card: #232328; --line: #2f2f36;
+    --fg: #f2efea; --muted: #c9c6c1; --dim: #8e8b87; --accent: #ff4d66; --accent-deep: #c8102e;
+    --mono: ui-monospace, "DejaVu Sans Mono", "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 17px/1.6 system-ui, "Ubuntu", "Cantarell", "Noto Sans", sans-serif;
+  }
+  a { color: var(--accent); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  header.hero {
+    background: radial-gradient(circle at 85% 20%, #3a1220 0%, var(--bg) 55%);
+    padding: 72px 0 40px;
+  }
+  .eyebrow { color: var(--accent); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: 14px; margin: 0 0 12px; }
+  h1 { font-size: clamp(40px, 7vw, 72px); line-height: 1.05; margin: 0 0 16px; letter-spacing: -0.02em; }
+  .lead { font-size: clamp(18px, 2.4vw, 22px); color: var(--muted); max-width: 680px; margin: 0 0 28px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 48px; }
+  .btn { display: inline-block; padding: 12px 22px; border-radius: 999px; font-weight: 600; text-decoration: none; }
+  .btn.primary { background: var(--accent-deep); color: #fff4f1; }
+  .btn.ghost { border: 1px solid var(--line); color: var(--fg); }
+  .btn:hover { filter: brightness(1.12); }
+  .shot { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.55); }
+  section { padding: 72px 0; }
+  section.alt { background: var(--bg2); }
+  h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 36px; max-width: 680px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+  .card h3 { margin: 0 0 6px; font-size: 20px; }
+  .card p { margin: 0; color: var(--muted); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+  .split + .split { margin-top: 64px; }
+  .split ul { margin: 0; padding-left: 20px; color: var(--muted); }
+  .split li { margin-bottom: 6px; }
+  .stage { background: radial-gradient(circle at 50% 50%, #3a1220 0%, #1c1c20 70%); border: 1px solid var(--line); border-radius: 20px; padding: 40px; }
+  .steps { counter-reset: step; display: grid; gap: 18px; max-width: 860px; }
+  .step { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; }
+  .step h3 { margin: 0 0 10px; font-size: 19px; }
+  .step h3::before { counter-increment: step; content: counter(step); display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 10px; border-radius: 50%; background: var(--accent-deep); color: #fff4f1; font-size: 15px; }
+  .code { position: relative; }
+  pre { margin: 0; background: #0d0d0f; border: 1px solid var(--line); border-radius: 10px; padding: 16px 104px 16px 18px; max-width: 100%; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  @media (max-width: 760px) { pre { padding: 48px 16px 16px; } }
+  .grid > *, .split > *, .steps > *, .step > * { min-width: 0; }
+  code, .fpr { overflow-wrap: anywhere; }
+  code { font-family: var(--mono); font-size: 14.5px; color: var(--fg); }
+  .copy { position: absolute; top: 8px; right: 8px; background: var(--card); color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  .copy:hover { color: var(--fg); }
+  .note { color: var(--dim); font-size: 15px; margin-top: 10px; }
+  .fpr { font-family: var(--mono); font-size: 14px; word-break: break-all; color: var(--muted); }
+  footer { padding: 40px 0 56px; color: var(--dim); font-size: 14px; border-top: 1px solid var(--line); }
+  footer p { margin: 4px 0; }
+  @media (max-width: 760px) {
+    .split { grid-template-columns: 1fr; gap: 24px; }
+    .stage { padding: 20px; }
+    header.hero { padding-top: 48px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Version @VERSION@ · Open Source · Linux</p>
+    <h1>YT Music Desktop</h1>
+    <p class="lead">YouTube Music als echte Linux-App – im Tray, mit Mini-Player und Medientasten. Einmal eingerichtet, kommen Sicherheitsupdates von selbst.</p>
+    <div class="buttons">
+      <a class="btn primary" href="#installieren">Installieren</a>
+      <a class="btn ghost" href="@REPO_URL@">Quellcode auf GitHub</a>
+    </div>
+    <img class="shot" src="img/hauptfenster.png" width="1280" height="853" alt="Hauptfenster von YT Music Desktop mit der YouTube-Music-Startseite (Albumcover verpixelt)">
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>Alles, was im Browser-Tab fehlt</h2>
+    <p class="sub">Die App zeigt die normale YouTube-Music-Oberfläche in einem eigenen Fenster und ergänzt sie um die Dinge, die man von einer Desktop-App erwartet.</p>
+    <div class="grid">
+      <div class="card"><h3>Tray-Betrieb</h3><p>Läuft im Systembereich weiter – Schließen beendet die Musik nicht.</p></div>
+      <div class="card"><h3>Mini-Player</h3><p>Kleines Fenster, immer im Vordergrund, mit Cover und Steuerung.</p></div>
+      <div class="card"><h3>Song-Infos</h3><p>Kurz Titel, Interpret und Cover bei jedem Songwechsel.</p></div>
+      <div class="card"><h3>Sleep-Timer</h3><p>15–90 Minuten oder bis Titelende, mit sanftem Ausblenden.</p></div>
+      <div class="card"><h3>Last.fm</h3><p>Scrobbelt nach den offiziellen Regeln – auch offline.</p></div>
+      <div class="card"><h3>Medientasten</h3><p>Tastatur, Sound-Applet und MPRIS steuern die Wiedergabe.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <h2>Der Mini-Player</h2>
+        <p class="sub">Für nebenbei: Öffnen mit <code>Strg+M</code> oder über das Tray-Menü.</p>
+        <ul>
+          <li>Bleibt über allen Fenstern, frei verschiebbar – die Position wird gemerkt</li>
+          <li>Zurück, Play/Pause, Weiter und anklickbarer Fortschrittsbalken</li>
+          <li>Esc schließt, Leertaste pausiert, Pfeiltasten wechseln den Titel</li>
+        </ul>
+      </div>
+      <div class="stage"><img class="shot" src="img/mini-player.png" width="1020" height="336" alt="Mini-Player mit Cover, Titel, Steuerknöpfen und Fortschrittsbalken (Beispieltitel)"></div>
+    </div>
+    <div class="split">
+      <div>
+        <h2>Last.fm-Scrobbling</h2>
+        <p class="sub">Einmal mit einem kostenlosen Last.fm-API-Konto verbinden, danach läuft es automatisch.</p>
+        <ul>
+          <li>Titel ab 30 Sekunden, gezählt nach halber Spielzeit (höchstens 4 Minuten)</li>
+          <li>Ohne Netz gehörte Titel werden nachgereicht</li>
+          <li>Zugangsschlüssel verschlüsselt im System-Schlüsselbund</li>
+        </ul>
+      </div>
+      <div><img class="shot" src="img/lastfm.png" width="960" height="600" alt="Last.fm-Einstellungen: verbunden, Scrobbling aktiv (Beispielnutzer)"></div>
+    </div>
+  </div>
+</section>
+
+<section id="installieren">
+  <div class="wrap">
+    <h2>Installieren</h2>
+    <p class="sub">Für Linux Mint, Ubuntu und Debian (64 Bit). Einmal pro Rechner im Terminal ausführen:</p>
+    <div class="steps">
+      <div class="step">
+        <h3>Paketquelle einrichten und App installieren</h3>
+        <div class="code"><pre><code>wget -qO /tmp/ytmusic-setup.sh @BASE_URL@/setup.sh
+sudo bash /tmp/ytmusic-setup.sh</code></pre><button class="copy" type="button">Kopieren</button></div>
+        <p class="note">Das Skript prüft den Signierschlüssel anhand seines Fingerprints. Vorher ansehen: <code>less /tmp/ytmusic-setup.sh</code></p>
+      </div>
+      <div class="step">
+        <h3>Optional: Updates ganz ohne Klick</h3>
+        <div class="code"><pre><code>sudo mintupdate-automation upgrade enable</code></pre><button class="copy" type="button">Kopieren</button></div>
+        <p class="note">Sonst erscheinen neue Versionen in der Aktualisierungsverwaltung.</p>
+      </div>
+      <div class="step">
+        <h3>Anmelden</h3>
+        <p style="margin:0;color:var(--muted)">In Firefox auf music.youtube.com anmelden, dann in der App <b>Konto → Anmeldung aus Firefox übernehmen</b> (Menü mit Alt einblenden). Das Passwort wird dabei nie gelesen.</p>
+      </div>
+    </div>
+    <p class="note">Einzelpakete (.deb, AppImage): <a href="@REPO_URL@/releases">GitHub-Releases</a> – so installiert gibt es keine automatischen Updates.</p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>Stabil und sicher</h2>
+    <div class="grid">
+      <div class="card"><h3>Automatische Updates</h3><p>Electron-Sicherheitsupdates werden getestet, gebaut und meist innerhalb eines Tages verteilt.</p></div>
+      <div class="card"><h3>Signiert</h3><p>apt installiert nur Pakete mit gültiger Signatur dieses Projekts.</p></div>
+      <div class="card"><h3>Abgeschottet</h3><p>Sandbox für alle Fenster; kein Mikrofon, keine Kamera, keine Geräte.</p></div>
+      <div class="card"><h3>Robust</h3><p>Absturz-Erholung, Offline-Hinweis, ausfallsicher gespeicherte Einstellungen.</p></div>
+    </div>
+    <p class="note" style="margin-top:28px">Fingerprint des Signierschlüssels:<br><span class="fpr">@FINGERPRINT@</span></p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>© 2026 Maximilian Baumbach · <a href="@REPO_URL@/blob/main/LICENSE">MIT-Lizenz</a> · <a href="@REPO_URL@">GitHub</a> · <a href="@REPO_URL@/blob/main/SECURITY.md">Sicherheit</a></p>
+    <p>Inoffizielles Projekt, nicht mit Google oder YouTube verbunden. „YouTube“ und „YouTube Music“ sind Marken der Google LLC.</p>
+    <p>Diese Seite lädt keine externen Schriften oder Skripte und setzt keine Cookies.</p>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.parentElement.querySelector('code').textContent;
+      var done = function () { btn.textContent = 'Kopiert ✓'; setTimeout(function () { btn.textContent = 'Kopieren'; }, 1800); };
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
+    });
+  });
+</script>
+</body>
+</html>

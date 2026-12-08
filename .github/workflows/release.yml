@@ -110,7 +110,7 @@ jobs:
             base="https://$owner.github.io/$repo"
           fi
           mkdir -p debs && cp dist/*.deb debs/
-          bash scripts/build-apt-repo.sh debs site "$base" "$FPR"
+          bash scripts/build-apt-repo.sh debs site "$base" "$FPR" "https://github.com/$GITHUB_REPOSITORY"
 
       - name: Prüfsummen
         if: steps.plan.outputs.publish == 'true'

@@ -4,13 +4,17 @@ An unofficial desktop client for YouTube Music on Linux, built with Electron.
 
 **Version 1.8.6** · © 2026 Maximilian Baumbach · [MIT License](LICENSE) · [Deutsch](README.de.md)
 
+**[Product page & installation](https://pr3mutos88.github.io/ytmusic-desktop/)**
+
+![Main window of YT Music Desktop showing the YouTube Music home page](docs/screenshots/hauptfenster.png)
+
 > **Disclaimer:** This is an independent, unofficial project. It is not affiliated with,
 > endorsed by, or sponsored by Google LLC or YouTube. "YouTube" and "YouTube Music" are
 > trademarks of Google LLC. The app simply displays the regular YouTube Music website
 > (music.youtube.com) in its own window. It does not block ads, download music, or
 > bypass any paid features.
 
-The user interface is currently in German.
+The user interface is currently in German. Album art in the screenshots is pixelated.
 
 ## Features
 
@@ -27,6 +31,10 @@ The user interface is currently in German.
 - **Autostart:** optionally start hidden in the tray when you log in.
 - **Robust:** crash recovery, offline page with automatic reconnect, crash-safe settings,
   log file for troubleshooting.
+
+| Mini player | Last.fm scrobbling |
+|---|---|
+| ![Mini player with cover, title, controls and progress bar (sample track)](docs/screenshots/mini-player.png) | ![Last.fm settings: connected, scrobbling enabled (sample user)](docs/screenshots/lastfm.png) |
 
 ## Installation
 
