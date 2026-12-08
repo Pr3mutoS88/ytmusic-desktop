@@ -3,7 +3,6 @@
 /*
  * YT Music Desktop – Desktop-Client für YouTube Music
  * Copyright (c) 2026 Maximilian Baumbach
- * Veröffentlicht unter der MIT-Lizenz (siehe LICENSE)
  *
  * Einstiegspunkt. Die eigentliche Logik liegt in src/lib/:
  *   constants      URLs, User-Agents, Copyright

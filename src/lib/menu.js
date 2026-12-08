@@ -16,8 +16,7 @@ const power = require('./power');
 const sleepTimer = require('./sleep-timer');
 const mini = require('./miniplayer');
 const lastfm = require('./lastfm');
-const fs = require('fs');
-const { COPYRIGHT, LICENSE_PATH } = require('./constants');
+const { COPYRIGHT } = require('./constants');
 const { appIcon } = require('./util');
 const i18n = require('./i18n');
 const { t } = i18n;
@@ -31,33 +30,18 @@ function aboutParent() {
   return ctx.mainWindow && !ctx.mainWindow.isDestroyed() && ctx.mainWindow.isVisible() ? ctx.mainWindow : undefined;
 }
 
-function showLicense() {
-  let text;
-  try { text = fs.readFileSync(LICENSE_PATH, 'utf8').trim(); } catch { text = `MIT License\n\n${COPYRIGHT}`; }
+function showAbout() {
   dialog.showMessageBox(aboutParent(), {
-    type: 'none',
-    title: t('about.licenseTitle'),
-    message: 'MIT License',
-    detail: text.replace(/^MIT License\s*/, ''),
-    buttons: [t('common.ok')]
-  });
-}
-
-async function showAbout() {
-  const { response } = await dialog.showMessageBox(aboutParent(), {
     type: 'none',
     icon: appIcon()?.resize({ width: 96, height: 96 }),
     title: t('about.title'),
     message: `YT Music Desktop ${app.getVersion()}`,
     detail:
       `${t('about.tagline')}\n\n` +
-      `${COPYRIGHT}. ${t('about.license')}\n\n` +
+      `${COPYRIGHT}\n\n` +
       `Electron ${process.versions.electron} · Chromium ${process.versions.chrome}`,
-    buttons: [t('common.ok'), t('about.showLicense')],
-    defaultId: 0,
-    cancelId: 0
+    buttons: [t('common.ok')]
   });
-  if (response === 1) showLicense();
 }
 
 // Einträge, die in beiden Menüs vorkommen

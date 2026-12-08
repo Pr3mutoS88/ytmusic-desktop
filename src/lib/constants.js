@@ -1,6 +1,6 @@
 'use strict';
 
-// Gemeinsame Konstanten – Copyright © 2026 Maximilian Baumbach (MIT-Lizenz, siehe LICENSE)
+// Gemeinsame Konstanten – Copyright © 2026 Maximilian Baumbach
 
 const path = require('path');
 
@@ -35,9 +35,6 @@ const DARK_NATIVE_HOSTS = new Set(['music.youtube.com', 'www.youtube.com', 'yout
 const LOGIN_COOKIES = ['SAPISID', '__Secure-3PAPISID', '__Secure-1PSID', '__Secure-3PSID'];
 
 const COPYRIGHT = 'Copyright © 2026 Maximilian Baumbach';
-
-// Lizenztext (wird mit ausgeliefert und im Über-Dialog angezeigt)
-const LICENSE_PATH = path.join(__dirname, '..', '..', 'LICENSE');
 
 // ---------------------------------------------------------------------------
 // User-Agents
@@ -76,5 +73,5 @@ const ICON_PATH = path.join(__dirname, '..', '..', 'build', 'icon.png');
 
 module.exports = {
   HOME_URL, LOGIN_URL, PARTITION, INTERNAL_HOSTS, DARK_NATIVE_HOSTS, LOGIN_COOKIES,
-  COPYRIGHT, LICENSE_PATH, CHROME_UA, SEC_CH_UA, FIREFOX_UA, ICON_PATH, currentFirefoxVersion
+  COPYRIGHT, CHROME_UA, SEC_CH_UA, FIREFOX_UA, ICON_PATH, currentFirefoxVersion
 };

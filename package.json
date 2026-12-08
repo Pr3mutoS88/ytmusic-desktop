@@ -10,7 +10,7 @@
     "name": "Maximilian Baumbach",
     "email": "noreply@localhost"
   },
-  "license": "MIT",
+  "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
     "test": "node test/run.js",
@@ -28,7 +28,6 @@
     "files": [
       "src/**/*",
       "build/icon.png",
-      "LICENSE",
       "build/icons/**/*",
       "package.json"
     ],

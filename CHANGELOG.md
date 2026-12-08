@@ -2,9 +2,11 @@
 
 ## 1.9.1 – 2026-12-08
 
-- Copyright notice worded consistently everywhere: “Copyright © 2026 Maximilian Baumbach.
-  Released under the MIT License, see LICENSE.” (app About dialog, READMEs, product page).
-- The About dialog has a new **Show license** button; the LICENSE file now ships with the app.
+- **No longer published under the MIT License.** From this version on: Copyright © 2026
+  Maximilian Baumbach, without a license (LICENSE file removed). Versions up to and including
+  1.9.0 remain available under the MIT License.
+- Copyright notice worded the same everywhere: “Copyright © 2026 Maximilian Baumbach”
+  (app About dialog, READMEs, product page).
 
 ## 1.9.0 – 2026-12-08
 
