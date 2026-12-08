@@ -1,7 +1,7 @@
 {
   "name": "ytmusic-desktop",
   "productName": "YT Music Desktop",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "Inoffizieller Desktop-Client für YouTube Music unter Linux / Unofficial YouTube Music desktop client for Linux",
   "main": "src/main.js",
   "homepage": "https://github.com/pr3mutos88/ytmusic-desktop",
@@ -28,6 +28,7 @@
     "files": [
       "src/**/*",
       "build/icon.png",
+      "LICENSE",
       "build/icons/**/*",
       "package.json"
     ],

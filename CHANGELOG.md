@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.1 – 2026-12-08
+
+- Copyright notice worded consistently everywhere: “Copyright © 2026 Maximilian Baumbach.
+  Released under the MIT License, see LICENSE.” (app About dialog, READMEs, product page).
+- The About dialog has a new **Show license** button; the LICENSE file now ships with the app.
+
 ## 1.9.0 – 2026-12-08
 
 - **English and German interface:** menus, tray, dialogs, notifications, mini player,

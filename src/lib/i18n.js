@@ -59,7 +59,9 @@ const STRINGS = {
     // Über
     'about.title': 'Über YT Music Desktop',
     'about.tagline': 'Desktop-Client für YouTube Music',
-    'about.license': 'Veröffentlicht unter der MIT-Lizenz',
+    'about.license': 'Veröffentlicht unter der MIT-Lizenz, siehe LICENSE.',
+    'about.showLicense': 'Lizenz anzeigen',
+    'about.licenseTitle': 'Lizenz',
 
     // Sleep-Timer
     'sleep.label': 'Sleep-Timer',
@@ -217,7 +219,9 @@ const STRINGS = {
 
     'about.title': 'About YT Music Desktop',
     'about.tagline': 'Desktop client for YouTube Music',
-    'about.license': 'Released under the MIT License',
+    'about.license': 'Released under the MIT License, see LICENSE.',
+    'about.showLicense': 'Show license',
+    'about.licenseTitle': 'License',
 
     'sleep.label': 'Sleep timer',
     'sleep.labelEndOfTrack': 'Sleep timer: end of track',

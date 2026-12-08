@@ -2,7 +2,7 @@
 
 Inoffizieller Desktop-Client für YouTube Music unter Linux, gebaut mit Electron.
 
-**Version 1.9.0** · © 2026 Maximilian Baumbach · [MIT-Lizenz](LICENSE) · [English](README.md)
+**Version 1.9.1** · © 2026 Maximilian Baumbach · [MIT-Lizenz](LICENSE) · [English](README.md)
 
 **[Produktseite & Installation](https://pr3mutos88.github.io/ytmusic-desktop/)**
 
@@ -207,4 +207,4 @@ rm -rf ~/.config/"YT Music Desktop"   # optional: Sitzung und Einstellungen lös
 
 ## Lizenz
 
-[MIT](LICENSE) © 2026 Maximilian Baumbach
+Copyright © 2026 Maximilian Baumbach. Veröffentlicht unter der MIT-Lizenz, siehe [`LICENSE`](LICENSE).
