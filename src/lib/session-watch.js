@@ -8,6 +8,7 @@ const settings = require('./settings');
 const { getSession } = require('./session');
 const { LOGIN_COOKIES } = require('./constants');
 const { notify } = require('./notifications');
+const { t } = require('./i18n');
 
 // Ursachen, bei denen ein Cookie wirklich verschwindet. Erneuerungen durch Google
 // ("overwrite", seit Electron 41 auch "inserted-…-overwrite") gehören nicht dazu.
@@ -37,8 +38,8 @@ async function check() {
   warned = true;
   const { offerFirefoxImport } = require('./firefox-import');
   notify({
-    title: 'Von YouTube abgemeldet',
-    body: 'Klicke hier, um die Anmeldung aus Firefox neu zu übernehmen.',
+    title: t('session.loggedOutTitle'),
+    body: t('session.loggedOutBody'),
     urgency: 'normal',
     duration: 15000,
     onClick: () => {

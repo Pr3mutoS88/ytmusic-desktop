@@ -9,6 +9,7 @@ const ctx = require('./context');
 const settings = require('./settings');
 const player = require('./player');
 const { appIcon, lockDown } = require('./util');
+const { t } = require('./i18n');
 
 const WIDTH = 340;
 const HEIGHT = 112;
@@ -53,7 +54,7 @@ function open() {
     frame: false,
     transparent: false,
     backgroundColor: '#181818',
-    title: 'YT Music Mini-Player',
+    title: t('mini.windowTitle'),
     icon: appIcon(),
     show: false,
     webPreferences: {
@@ -76,6 +77,8 @@ function open() {
     w.show();
     send(player.getState());
   });
+  // Nach dem Neuladen (Sprachwechsel) sofort wieder den aktuellen Stand zeigen
+  w.webContents.on('did-finish-load', () => send(player.getState()));
 
   // Position merken – 'moved' gibt es nur unter macOS/Windows, unter Linux
   // kommt 'move' bei jedem Pixel, darum kurz warten bis das Ziehen endet
@@ -110,6 +113,13 @@ function toggle() {
 
 function init() {
   ctx.events.on('tick', send);
+
+  ctx.events.on('language-changed', () => {
+    const w = ctx.miniWindow;
+    if (!w || w.isDestroyed()) return;
+    w.setTitle(t('mini.windowTitle'));
+    w.webContents.reload();
+  });
 
   ipcMain.on('mini:action', (event, name) => {
     if (!ctx.miniWindow || event.sender !== ctx.miniWindow.webContents) return;

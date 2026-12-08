@@ -2,7 +2,7 @@
 
 Inoffizieller Desktop-Client für YouTube Music unter Linux, gebaut mit Electron.
 
-**Version 1.8.6** · © 2026 Maximilian Baumbach · [MIT-Lizenz](LICENSE) · [English](README.md)
+**Version 1.9.0** · © 2026 Maximilian Baumbach · [MIT-Lizenz](LICENSE) · [English](README.md)
 
 **[Produktseite & Installation](https://pr3mutos88.github.io/ytmusic-desktop/)**
 
@@ -30,6 +30,8 @@ Albumcover sind in den Screenshots verpixelt.
 - **Last.fm-Scrobbling:** nach den Last.fm-Regeln, auch offline (wird nachgereicht).
 - **Medientasten** und Sound-Applets der Desktop-Umgebung über MPRIS.
 - **Autostart:** optional beim Anmelden still im Tray starten.
+- **Deutsch und Englisch:** richtet sich nach der Systemsprache, umstellbar jederzeit unter
+  **Einstellungen → Sprache / Language**. (YouTube Music selbst nutzt die Sprache des Google-Kontos.)
 - **Robust:** Absturz-Erholung, Offline-Seite mit automatischem Neuverbinden,
   ausfallsicher gespeicherte Einstellungen, Protokolldatei zur Fehlersuche.
 

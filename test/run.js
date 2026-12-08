@@ -15,7 +15,8 @@ for (const t of tests) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ytm-test-'));
   console.log(`\n▶ ${t}`);
   const r = spawnSync(process.execPath, [path.join(__dirname, t)], {
-    env: { ...process.env, TESTDIR: dir },
+    // Die älteren Tests prüfen deutsche Texte; i18n.test.js stellt selbst um
+    env: { ...process.env, TESTDIR: dir, LANG: 'de_DE.UTF-8', LC_ALL: '', LC_MESSAGES: '' },
     stdio: ['ignore', 'inherit', 'pipe'],
     timeout: 120000
   });

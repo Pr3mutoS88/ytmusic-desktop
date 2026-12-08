@@ -68,6 +68,9 @@ if (!app.requestSingleInstanceLock()) {
     log.info(`Start YT Music Desktop ${app.getVersion()} (Electron ${process.versions.electron})`);
     nativeTheme.themeSource = 'light'; // Cookie-/Login-Seiten hell; YT Music bleibt dunkel
     await settings.load();
+    const i18n = require('./lib/i18n');
+    i18n.init(settings.get('language'));
+    i18n.registerIpc();
     configureSession();
 
     menu.init();

@@ -18,6 +18,8 @@ const mini = require('./miniplayer');
 const lastfm = require('./lastfm');
 const { COPYRIGHT } = require('./constants');
 const { appIcon } = require('./util');
+const i18n = require('./i18n');
+const { t } = i18n;
 
 function quit() {
   ctx.isQuitting = true;
@@ -28,14 +30,14 @@ function showAbout() {
   dialog.showMessageBox(ctx.mainWindow && !ctx.mainWindow.isDestroyed() ? ctx.mainWindow : undefined, {
     type: 'none',
     icon: appIcon()?.resize({ width: 96, height: 96 }),
-    title: 'Über YT Music Desktop',
+    title: t('about.title'),
     message: `YT Music Desktop ${app.getVersion()}`,
     detail:
-      'Desktop-Client für YouTube Music\n\n' +
+      `${t('about.tagline')}\n\n` +
       `${COPYRIGHT}\n` +
-      'Veröffentlicht unter der MIT-Lizenz\n\n' +
+      `${t('about.license')}\n\n` +
       `Electron ${process.versions.electron} · Chromium ${process.versions.chrome}`,
-    buttons: ['OK']
+    buttons: [t('common.ok')]
   });
 }
 
@@ -43,15 +45,15 @@ function showAbout() {
 const playbackItems = () => [
   // Bewusst ohne Strg+Pfeil/Leertaste: die werden im Suchfeld gebraucht.
   // Medientasten funktionieren systemweit über MPRIS.
-  { label: 'Play / Pause', accelerator: 'CmdOrCtrl+Shift+P', click: () => player.action('playPause') },
-  { label: 'Nächster Titel', accelerator: 'CmdOrCtrl+Shift+N', click: () => player.action('next') },
-  { label: 'Vorheriger Titel', accelerator: 'CmdOrCtrl+Shift+B', click: () => player.action('previous') }
+  { label: t('menu.playPause'), accelerator: 'CmdOrCtrl+Shift+P', click: () => player.action('playPause') },
+  { label: t('menu.next'), accelerator: 'CmdOrCtrl+Shift+N', click: () => player.action('next') },
+  { label: t('menu.previous'), accelerator: 'CmdOrCtrl+Shift+B', click: () => player.action('previous') }
 ];
 
 const sleepItem = () => ({ label: sleepTimer.label(), submenu: sleepTimer.menuItems() });
 
 const miniItem = () => ({
-  label: 'Mini-Player', type: 'checkbox', accelerator: 'CmdOrCtrl+M',
+  label: t('menu.miniPlayer'), type: 'checkbox', accelerator: 'CmdOrCtrl+M',
   checked: mini.isOpen(), click: () => mini.toggle()
 });
 
@@ -59,33 +61,66 @@ const lastfmItem = () => (lastfm.isConnected()
   ? {
       label: lastfm.menuLabel(),
       submenu: [
-        { label: 'Scrobbling aktiv', type: 'checkbox', checked: lastfm.isActive(), click: (i) => lastfm.setEnabled(i.checked) },
-        { label: 'Einstellungen …', click: lastfm.openSettings }
+        { label: t('lastfm.active'), type: 'checkbox', checked: lastfm.isActive(), click: (i) => lastfm.setEnabled(i.checked) },
+        { label: t('lastfm.settings'), click: lastfm.openSettings }
       ]
     }
   : { label: lastfm.menuLabel(), click: lastfm.openSettings });
+
+// Sprache: Systemsprache, Deutsch oder Englisch – wirkt sofort
+function setLanguage(value) {
+  settings.set('language', value);
+  i18n.init(value);
+  ctx.events.emit('language-changed');
+  ctx.refreshMenus();
+}
+
+const languageItem = () => {
+  const chosen = i18n.getChoice();
+  const option = (value, label) => ({ label, type: 'radio', checked: chosen === value, click: () => setLanguage(value) });
+  return {
+    label: t('menu.language'),
+    submenu: [
+      // Ohne Trennlinie: Radio-Einträge bilden nur zusammenhängend eine Gruppe
+      option('auto', t('menu.languageAuto', { lang: t('lang.' + i18n.systemLanguage()) })),
+      option('de', t('lang.de')),
+      option('en', t('lang.en'))
+    ]
+  };
+};
 
 function buildAppMenu() {
   const isMac = process.platform === 'darwin';
   const template = [
     ...(isMac ? [{ role: 'appMenu' }] : []),
     {
-      label: 'Konto',
+      label: t('menu.account'),
       submenu: [
-        { label: 'Anmeldung aus Firefox übernehmen', click: importFromFirefox },
-        { label: 'Bei Google anmelden …', click: login },
-        { label: 'Abmelden (Sitzung löschen)', click: logout },
+        { label: t('menu.importFirefox'), click: importFromFirefox },
+        { label: t('menu.googleLogin'), click: login },
+        { label: t('menu.logout'), click: logout },
         { type: 'separator' },
         lastfmItem(),
         { type: 'separator' },
-        { label: 'Startseite', accelerator: 'CmdOrCtrl+H', click: win.goHome },
+        { label: t('menu.home'), accelerator: 'CmdOrCtrl+H', click: win.goHome },
         { type: 'separator' },
-        { label: 'Beenden', accelerator: 'CmdOrCtrl+Q', click: quit }
+        { label: t('menu.quit'), accelerator: 'CmdOrCtrl+Q', click: quit }
       ]
     },
-    { role: 'editMenu', label: 'Bearbeiten' },
     {
-      label: 'Wiedergabe',
+      label: t('menu.edit'),
+      submenu: [
+        { role: 'undo', label: t('menu.undo') },
+        { role: 'redo', label: t('menu.redo') },
+        { type: 'separator' },
+        { role: 'cut', label: t('menu.cut') },
+        { role: 'copy', label: t('menu.copy') },
+        { role: 'paste', label: t('menu.paste') },
+        { role: 'selectAll', label: t('menu.selectAll') }
+      ]
+    },
+    {
+      label: t('menu.playback'),
       submenu: [
         ...playbackItems(),
         { type: 'separator' },
@@ -94,48 +129,50 @@ function buildAppMenu() {
       ]
     },
     {
-      label: 'Einstellungen',
+      label: t('menu.settings'),
       submenu: [
         {
-          label: 'Benachrichtigung bei Titelwechsel', type: 'checkbox',
+          label: t('menu.trackNotifications'), type: 'checkbox',
           checked: settings.get('trackNotifications'), click: (i) => notifications.setEnabled(i.checked)
         },
         {
-          label: 'Bei Standby pausieren', type: 'checkbox',
+          label: t('menu.pauseOnSuspend'), type: 'checkbox',
           checked: settings.get('pauseOnSuspend'), click: (i) => power.setEnabled(i.checked)
         },
         {
-          label: 'Auch in der Taskleiste anzeigen', type: 'checkbox',
+          label: t('menu.showInTaskbar'), type: 'checkbox',
           checked: settings.get('showInTaskbar'), click: (i) => win.setShowInTaskbar(i.checked)
         },
         {
-          label: 'Beim Anmelden automatisch starten (im Tray)', type: 'checkbox',
+          label: t('menu.autostart'), type: 'checkbox',
           checked: autostart.isEnabled(), click: (i) => autostart.setEnabled(i.checked)
-        }
+        },
+        { type: 'separator' },
+        languageItem()
       ]
     },
     {
-      label: 'Ansicht',
+      label: t('menu.view'),
       submenu: [
-        { label: 'Zurück', accelerator: 'Alt+Left', click: () => ctx.mainWindow?.webContents.navigationHistory.goBack() },
-        { label: 'Vorwärts', accelerator: 'Alt+Right', click: () => ctx.mainWindow?.webContents.navigationHistory.goForward() },
-        { role: 'reload', label: 'Neu laden' },
+        { label: t('menu.back'), accelerator: 'Alt+Left', click: () => ctx.mainWindow?.webContents.navigationHistory.goBack() },
+        { label: t('menu.forward'), accelerator: 'Alt+Right', click: () => ctx.mainWindow?.webContents.navigationHistory.goForward() },
+        { role: 'reload', label: t('menu.reload') },
         { type: 'separator' },
-        { label: 'Originalgröße', accelerator: 'CmdOrCtrl+0', click: () => win.setZoom(1) },
-        { label: 'Vergrößern', accelerator: 'CmdOrCtrl+Plus', click: () => win.zoomBy(0.1) },
-        { label: 'Verkleinern', accelerator: 'CmdOrCtrl+-', click: () => win.zoomBy(-0.1) },
+        { label: t('menu.zoomReset'), accelerator: 'CmdOrCtrl+0', click: () => win.setZoom(1) },
+        { label: t('menu.zoomIn'), accelerator: 'CmdOrCtrl+Plus', click: () => win.zoomBy(0.1) },
+        { label: t('menu.zoomOut'), accelerator: 'CmdOrCtrl+-', click: () => win.zoomBy(-0.1) },
         { type: 'separator' },
-        { role: 'togglefullscreen', label: 'Vollbild' },
-        { role: 'toggleDevTools', label: 'Entwicklertools' }
+        { role: 'togglefullscreen', label: t('menu.fullscreen') },
+        { role: 'toggleDevTools', label: t('menu.devTools') }
       ]
     },
     {
-      label: 'Hilfe',
+      label: t('menu.help'),
       submenu: [
-        { label: 'Protokoll öffnen', click: () => shell.openPath(log.file()) },
-        { label: 'Einstellungsordner öffnen', click: () => shell.openPath(app.getPath('userData')) },
+        { label: t('menu.openLog'), click: () => shell.openPath(log.file()) },
+        { label: t('menu.openSettingsFolder'), click: () => shell.openPath(app.getPath('userData')) },
         { type: 'separator' },
-        { label: `Über YT Music Desktop (Version ${app.getVersion()})`, click: showAbout }
+        { label: t('menu.about', { version: app.getVersion() }), click: showAbout }
       ]
     }
   ];
@@ -145,21 +182,21 @@ function buildAppMenu() {
 function buildTrayMenu() {
   if (!ctx.tray) return;
   ctx.tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Fenster anzeigen / ausblenden', click: win.toggleWindow },
+    { label: t('menu.toggleWindow'), click: win.toggleWindow },
     miniItem(),
     { type: 'separator' },
     ...playbackItems().map(({ accelerator, ...item }) => item),
     { type: 'separator' },
     sleepItem(),
     {
-      label: 'Benachrichtigung bei Titelwechsel', type: 'checkbox',
+      label: t('menu.trackNotifications'), type: 'checkbox',
       checked: settings.get('trackNotifications'), click: (i) => notifications.setEnabled(i.checked)
     },
     lastfmItem(),
-    { label: 'Anmeldung aus Firefox übernehmen', click: importFromFirefox },
+    { label: t('menu.importFirefox'), click: importFromFirefox },
     { type: 'separator' },
-    { label: `Über … (Version ${app.getVersion()})`, click: showAbout },
-    { label: 'Beenden', click: quit }
+    { label: t('menu.aboutShort', { version: app.getVersion() }), click: showAbout },
+    { label: t('menu.quit'), click: quit }
   ]));
 }
 
@@ -181,4 +218,4 @@ function init() {
   });
 }
 
-module.exports = { init, buildAppMenu, createTray, quit };
+module.exports = { init, buildAppMenu, createTray, quit, setLanguage };

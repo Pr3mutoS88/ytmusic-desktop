@@ -11,6 +11,7 @@ const { LOGIN_URL, PARTITION, FIREFOX_UA } = require('./constants');
 const { isInternal, isGoogleAccountsUrl, openExternal, appIcon } = require('./util');
 const { showWindow, goHome, fixLightPages } = require('./window');
 const { offerFirefoxImport } = require('./firefox-import');
+const { t } = require('./i18n');
 
 function isLoginFinished(url) {
   try {
@@ -44,7 +45,7 @@ function openLoginWindow(url = LOGIN_URL) {
     width: 520,
     height: 760,
     parent: ctx.mainWindow || undefined,
-    title: 'Bei Google anmelden',
+    title: t('login.windowTitle'),
     icon: appIcon(),
     backgroundColor: '#ffffff',
     autoHideMenuBar: true,

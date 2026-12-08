@@ -7,6 +7,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const ctx = require('./context');
+const { t } = require('./i18n');
 
 const file = () =>
   path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'autostart', 'ytmusic-desktop.desktop');
@@ -28,14 +29,14 @@ function setEnabled(enabled) {
         `Exec="${exec}"${args} --hidden`,
         'Icon=ytmusic-desktop',
         'X-GNOME-Autostart-enabled=true',
-        'Comment=YT Music Desktop beim Anmelden starten (im Tray)',
+        `Comment=${t('autostart.comment')}`,
         ''
       ].join('\n'));
     } else if (isEnabled()) {
       fs.unlinkSync(file());
     }
   } catch (err) {
-    dialog.showErrorBox('Autostart', String(err.message || err));
+    dialog.showErrorBox(t('autostart.title'), String(err.message || err));
   }
   ctx.refreshMenus();
 }

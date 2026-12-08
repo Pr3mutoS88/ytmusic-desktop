@@ -61,25 +61,25 @@
   .empty .info .title { color: var(--muted); font-weight: 400; }
 </style>
 </head>
-<body class="empty">
+<body class="empty" data-title-key="mini.windowTitle">
   <div class="row">
-    <div class="cover" id="cover" title="Hauptfenster öffnen"></div>
+    <div class="cover" id="cover" data-i18n-title="mini.openMain" title="Hauptfenster öffnen"></div>
     <div class="info">
       <div class="head">
-        <div class="title" id="title">Nichts wird abgespielt</div>
-        <button class="close" id="close" title="Mini-Player schließen (Esc)">
+        <div class="title" id="title" data-i18n="mini.nothing">Nichts wird abgespielt</div>
+        <button class="close" id="close" data-i18n-title="mini.close" title="Mini-Player schließen (Esc)">
           <svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg>
         </button>
       </div>
       <div class="artist" id="artist"></div>
       <div class="controls">
-        <button id="prev" title="Vorheriger Titel">
+        <button id="prev" data-i18n-title="mini.previous" title="Vorheriger Titel">
           <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
         </button>
-        <button id="play" title="Play / Pause">
+        <button id="play" data-i18n-title="mini.playPause" title="Play / Pause">
           <svg viewBox="0 0 24 24" id="playIcon"><path d="M8 5v14l11-7z"/></svg>
         </button>
-        <button id="next" title="Nächster Titel">
+        <button id="next" data-i18n-title="mini.next" title="Nächster Titel">
           <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
         </button>
       </div>
@@ -93,6 +93,17 @@
 
 <script>
   const $ = (id) => document.getElementById(id);
+  // Texte übersetzen: data-i18n (Inhalt), data-i18n-title (Tooltip)
+  const L = (window.i18n && window.i18n.strings) || {};
+  const tr = (key, fallback, vars) => {
+    let s = L[key] || fallback;
+    if (vars) s = s.replace(/\{(\w+)\}/g, (m, n) => (n in vars ? String(vars[n]) : m));
+    return s;
+  };
+  if (window.i18n) document.documentElement.lang = window.i18n.lang;
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = tr(el.dataset.i18n, el.textContent); });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = tr(el.dataset.i18nTitle, el.title); });
+  if (L[document.body.dataset.titleKey]) document.title = L[document.body.dataset.titleKey];
   const PLAY = 'M8 5v14l11-7z';
   const PAUSE = 'M6 19h4V5H6v14zm8-14v14h4V5h-4z';
   let lastArt = '';
@@ -106,12 +117,12 @@
   window.mini.onState((s) => {
     document.body.classList.toggle('empty', !s || !s.hasTrack);
     if (!s || !s.hasTrack) {
-      $('title').textContent = 'Nichts wird abgespielt';
+      $('title').textContent = tr('mini.nothing', 'Nichts wird abgespielt');
       $('artist').textContent = '';
       $('playIcon').firstElementChild.setAttribute('d', PLAY);
       return;
     }
-    $('title').textContent = s.isAd ? 'Werbung' : s.title;
+    $('title').textContent = s.isAd ? tr('mini.ad', 'Werbung') : s.title;
     $('title').title = s.title;
     $('artist').textContent = s.isAd ? '' : [s.artist, s.album].filter(Boolean).join(' · ');
     if (s.art !== lastArt) {

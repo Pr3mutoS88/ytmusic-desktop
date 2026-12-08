@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.9.0 – 2026-12-08
+
+- **English and German interface:** menus, tray, dialogs, notifications, mini player,
+  Last.fm settings and the offline/crash pages are available in both languages. The app
+  follows the system language (German systems → German, all others → English) and can be
+  switched any time under **Settings → Sprache / Language**; open windows update right away.
+- Edit menu items (undo, cut, copy, …) are now labelled in the chosen language.
+- Desktop entry with English default text and German translation.
+- Last.fm settings window is taller, so all three steps fit without scrolling.
+- Product page on GitHub Pages and screenshots in the READMEs.
+
 ## 1.8.6 – 2026-12-07
 
 - **Security:** Electron 45.2.3 → 45.6.1. Includes the fix for CVE-2026-125350, an actively

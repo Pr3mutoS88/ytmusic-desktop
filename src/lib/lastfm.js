@@ -18,6 +18,7 @@ const log = require('./log');
 const { readJson, writeJson } = require('./storage');
 const { notify } = require('./notifications');
 const { appIcon, lockDown } = require('./util');
+const { t } = require('./i18n');
 
 const API = 'https://ws.audioscrobbler.com/2.0/';
 const MAX_QUEUE = 200;
@@ -46,11 +47,11 @@ async function call(method, params = {}, { post = false, signed = true } = {}) {
     : await net.fetch(`${API}?${body}`, { signal });
   const json = await res.json().catch(() => ({}));
   if (json.error) {
-    const err = new Error(json.message || `Last.fm-Fehler ${json.error}`);
+    const err = new Error(json.message || t('lastfm.errCode', { code: json.error }));
     err.code = json.error;
     throw err;
   }
-  if (!res.ok) throw new Error(`Last.fm antwortet mit HTTP ${res.status}`);
+  if (!res.ok) throw new Error(t('lastfm.errHttp', { status: res.status }));
   return json;
 }
 
@@ -76,7 +77,7 @@ async function startAuth(apiKey, apiSecret) {
 }
 
 async function finishAuth() {
-  if (!pendingToken) throw new Error('Bitte zuerst „Mit Last.fm verbinden“ klicken.');
+  if (!pendingToken) throw new Error(t('lastfm.errNoToken'));
   const { session } = await call('auth.getSession', { token: pendingToken });
   pendingToken = null;
   settings.setLastfm({ sessionKey: session.key, user: session.name, enabled: true });
@@ -134,8 +135,8 @@ function handleApiError(err, what) {
     log.warn(`Last.fm: ${what} abgelehnt – Verbindung getrennt`, err.code, err.message);
     disconnect();
     notify({
-      title: 'Last.fm getrennt',
-      body: 'Die Last.fm-Verbindung ist nicht mehr gültig. Bitte in den Einstellungen neu verbinden.',
+      title: t('lastfm.disconnectedTitle'),
+      body: t('lastfm.disconnectedBody'),
       urgency: 'normal',
       duration: 10000,
       onClick: openSettings
@@ -204,6 +205,12 @@ function newPlay(s, now) {
 }
 
 function init() {
+  ctx.events.on('language-changed', () => {
+    if (!settingsWindow || settingsWindow.isDestroyed()) return;
+    settingsWindow.setTitle(t('lastfm.windowTitle'));
+    settingsWindow.webContents.reload();
+  });
+
   loadQueue();
   retryTimer = setInterval(flushQueue, RETRY_MS);
   if (queue.length) setTimeout(flushQueue, 20000);
@@ -243,7 +250,7 @@ function init() {
   ipcMain.handle('lastfm:start', async (e, apiKey, apiSecret) => {
     if (!fromSettings(e)) return null;
     const secret = apiSecret || settings.lastfm().apiSecret;
-    if (!apiKey || !secret) throw new Error('Bitte API-Key und Shared Secret eintragen.');
+    if (!apiKey || !secret) throw new Error(t('lastfm.errMissingKeys'));
     await startAuth(String(apiKey), String(secret));
     return true;
   });
@@ -268,12 +275,12 @@ function openSettings() {
   }
   settingsWindow = new BrowserWindow({
     width: 480,
-    height: 560,
+    height: 700, // alle drei Schritte ohne Scrollen sichtbar
     resizable: false,
     minimizable: false,
     maximizable: false,
     parent: ctx.mainWindow && ctx.mainWindow.isVisible() ? ctx.mainWindow : undefined,
-    title: 'Last.fm-Scrobbling',
+    title: t('lastfm.windowTitle'),
     icon: appIcon(),
     backgroundColor: '#181818',
     autoHideMenuBar: true,
@@ -294,8 +301,8 @@ function openSettings() {
 
 function menuLabel() {
   const c = settings.lastfm();
-  if (!isConnected()) return 'Last.fm-Scrobbling einrichten …';
-  return `Last.fm: ${c.user}${c.enabled ? '' : ' (pausiert)'}`;
+  if (!isConnected()) return t('lastfm.menuSetup');
+  return t(c.enabled ? 'lastfm.menuUser' : 'lastfm.menuUserPaused', { user: c.user });
 }
 
 module.exports = { init, openSettings, isActive, isConnected, setEnabled, menuLabel };

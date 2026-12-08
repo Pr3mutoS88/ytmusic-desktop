@@ -40,49 +40,44 @@
   .hidden { display: none; }
 </style>
 </head>
-<body>
+<body data-title-key="lastfm.windowTitle">
 <main>
-  <h1>Last.fm-Scrobbling</h1>
-  <p class="sub">Gehörte Titel werden automatisch an dein Last.fm-Profil gemeldet.</p>
+  <h1 data-i18n="lastfm.windowTitle">Last.fm-Scrobbling</h1>
+  <p class="sub" data-i18n="lf.sub">Gehörte Titel werden automatisch an dein Last.fm-Profil gemeldet.</p>
 
   <section id="setup">
     <div class="card">
       <div class="step"><span class="num">1</span>
-        <div>Erstelle einmalig ein kostenloses API-Konto bei Last.fm
-          (<a id="apiLink">last.fm/api/account/create</a>). Als Anwendungsname
-          z. B. „YT Music Desktop“ eintragen, die anderen Felder können leer bleiben.</div>
+        <div><span data-i18n="lf.step1a">Erstelle einmalig ein kostenloses API-Konto bei Last.fm (</span><a id="apiLink">last.fm/api/account/create</a><span data-i18n="lf.step1b">). Als Anwendungsname z. B. „YT Music Desktop“ eintragen, die anderen Felder können leer bleiben.</span></div>
       </div>
       <div class="step"><span class="num">2</span>
-        <div>Trage hier den angezeigten <b>API-Key</b> und das <b>Shared Secret</b> ein:</div>
+        <div data-i18n="lf.step2">Trage hier den angezeigten API-Key und das Shared Secret ein:</div>
       </div>
-      <label for="key">API-Key</label>
+      <label for="key" data-i18n="lf.apiKey">API-Key</label>
       <input type="text" id="key" autocomplete="off" spellcheck="false">
-      <label for="secret">Shared Secret</label>
+      <label for="secret" data-i18n="lf.secret">Shared Secret</label>
       <input type="password" id="secret" autocomplete="off" spellcheck="false">
-      <div class="row"><button id="start">Mit Last.fm verbinden</button></div>
+      <div class="row"><button id="start" data-i18n="lf.connect">Mit Last.fm verbinden</button></div>
     </div>
 
     <div class="card" id="confirmCard">
       <div class="step"><span class="num">3</span>
-        <div>Im Browser öffnet sich Last.fm. Erlaube dort den Zugriff und klicke danach hier:</div>
+        <div data-i18n="lf.step3">Im Browser öffnet sich Last.fm. Erlaube dort den Zugriff und klicke danach hier:</div>
       </div>
-      <div class="row"><button id="finish" class="secondary" disabled>Verbindung abschließen</button></div>
+      <div class="row"><button id="finish" class="secondary" disabled data-i18n="lf.finish">Verbindung abschließen</button></div>
     </div>
   </section>
 
   <section id="done" class="hidden">
     <div class="card">
       <div class="connected">
-        <div>Verbunden als <b id="user"></b></div>
-        <button id="disconnect" class="secondary">Trennen</button>
+        <div><span data-i18n="lf.connectedAs">Verbunden als</span> <b id="user"></b></div>
+        <button id="disconnect" class="secondary" data-i18n="lf.disconnect">Trennen</button>
       </div>
       <label class="switch" style="margin-top:14px">
-        <input type="checkbox" id="enabled"> Scrobbling aktiv
+        <input type="checkbox" id="enabled"> <span data-i18n="lf.active">Scrobbling aktiv</span>
       </label>
-      <p class="sub" style="margin:10px 0 0;font-size:12.5px">
-        Gezählt wird ein Titel, wenn er länger als 30 Sekunden ist und mindestens zur
-        Hälfte (höchstens 4 Minuten) gehört wurde. Werbung wird ignoriert.
-      </p>
+      <p class="sub" style="margin:10px 0 0;font-size:12.5px" data-i18n="lf.rules">Gezählt wird ein Titel, wenn er länger als 30 Sekunden ist und mindestens zur Hälfte (höchstens 4 Minuten) gehört wurde. Werbung wird ignoriert.</p>
     </div>
   </section>
 
@@ -91,6 +86,17 @@
 
 <script>
   const $ = (id) => document.getElementById(id);
+  // Texte übersetzen: data-i18n (Inhalt), data-i18n-title (Tooltip)
+  const L = (window.i18n && window.i18n.strings) || {};
+  const tr = (key, fallback, vars) => {
+    let s = L[key] || fallback;
+    if (vars) s = s.replace(/\{(\w+)\}/g, (m, n) => (n in vars ? String(vars[n]) : m));
+    return s;
+  };
+  if (window.i18n) document.documentElement.lang = window.i18n.lang;
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = tr(el.dataset.i18n, el.textContent); });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = tr(el.dataset.i18nTitle, el.title); });
+  if (L[document.body.dataset.titleKey]) document.title = L[document.body.dataset.titleKey];
   const status = (text, kind = '') => { $('status').textContent = text; $('status').className = 'status ' + kind; };
 
   async function refresh() {
@@ -99,7 +105,7 @@
     $('setup').classList.toggle('hidden', s.connected);
     $('done').classList.toggle('hidden', !s.connected);
     if (s.apiKey) $('key').value = s.apiKey;
-    if (s.hasSecret) $('secret').placeholder = '(gespeichert – nur bei Änderung neu eintragen)';
+    if (s.hasSecret) $('secret').placeholder = tr('lf.secretSaved', '(gespeichert – nur bei Änderung neu eintragen)');
     $('user').textContent = s.user || '';
     $('enabled').checked = !!s.enabled;
   }
@@ -107,36 +113,36 @@
   $('apiLink').onclick = () => window.lastfm.openApiPage();
 
   $('start').onclick = async () => {
-    status('Verbinde …');
+    status(tr('lf.connecting', 'Verbinde …'));
     try {
       await window.lastfm.start($('key').value.trim(), $('secret').value.trim());
       $('finish').disabled = false;
-      status('Bitte im Browser den Zugriff erlauben und dann „Verbindung abschließen“ klicken.');
+      status(tr('lf.allowInBrowser', 'Bitte im Browser den Zugriff erlauben und dann „Verbindung abschließen“ klicken.'));
     } catch (e) {
       status(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'err');
     }
   };
 
   $('finish').onclick = async () => {
-    status('Schließe Verbindung ab …');
+    status(tr('lf.finishing', 'Schließe Verbindung ab …'));
     try {
       const user = await window.lastfm.finish();
-      status(`Verbunden als ${user}. Ab jetzt wird gescrobbelt.`, 'ok');
+      status(tr('lf.connectedNow', 'Verbunden als {user}. Ab jetzt wird gescrobbelt.', { user }), 'ok');
       refresh();
     } catch (e) {
-      status('Noch nicht bestätigt? Erlaube den Zugriff im Browser und versuche es erneut.', 'err');
+      status(tr('lf.notConfirmed', 'Noch nicht bestätigt? Erlaube den Zugriff im Browser und versuche es erneut.'), 'err');
     }
   };
 
   $('disconnect').onclick = async () => {
     await window.lastfm.disconnect();
-    status('Verbindung getrennt.');
+    status(tr('lf.disconnected', 'Verbindung getrennt.'));
     refresh();
   };
 
   $('enabled').onchange = async (e) => {
     const active = await window.lastfm.setEnabled(e.target.checked);
-    status(active ? 'Scrobbling aktiv.' : 'Scrobbling pausiert.', active ? 'ok' : '');
+    status(active ? tr('lf.nowActive', 'Scrobbling aktiv.') : tr('lf.nowPaused', 'Scrobbling pausiert.'), active ? 'ok' : '');
   };
 
   refresh();

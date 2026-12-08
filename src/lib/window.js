@@ -10,6 +10,9 @@ const log = require('./log');
 const { writeJson, readJson } = require('./storage');
 const { HOME_URL, PARTITION, DARK_NATIVE_HOSTS } = require('./constants');
 const { hostOf, isInternal, isGoogleAccountsUrl, openExternal, appIcon } = require('./util');
+const { t, lang } = require('./i18n');
+
+const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 // login.js benötigt dieses Modul ebenfalls – deshalb erst bei Bedarf laden
 const login = () => require('./login');
@@ -83,8 +86,8 @@ function fixLightPages(wc) {
 }
 
 // Offline: Hinweis statt schwarzem Fenster, automatisch neu laden
-const OFFLINE_PAGE = 'data:text/html;charset=utf-8,' + encodeURIComponent(`<!doctype html>
-<html lang="de"><head><meta charset="utf-8"><title>YT Music Desktop – offline</title>
+const offlinePage = () => 'data:text/html;charset=utf-8,' + encodeURIComponent(`<!doctype html>
+<html lang="${lang()}"><head><meta charset="utf-8"><title>${esc(t('win.offlineTitle'))}</title>
 <style>
   html,body{height:100%;margin:0;background:#030303;color:#eee;font-family:system-ui,sans-serif}
   body{display:flex;align-items:center;justify-content:center;text-align:center}
@@ -92,9 +95,9 @@ const OFFLINE_PAGE = 'data:text/html;charset=utf-8,' + encodeURIComponent(`<!doc
   p{color:#aaa;margin:0 0 20px}
   button{background:#fff;color:#000;border:0;border-radius:18px;padding:9px 20px;font-size:14px;cursor:pointer}
 </style></head><body><div>
-  <h1>Keine Verbindung zu YouTube Music</h1>
-  <p>Die App versucht es automatisch erneut, sobald du wieder online bist.</p>
-  <button onclick="location.href='${HOME_URL}'">Jetzt erneut versuchen</button>
+  <h1>${esc(t('win.offlineHeading'))}</h1>
+  <p>${esc(t('win.offlineText'))}</p>
+  <button onclick="location.href='${HOME_URL}'">${esc(t('win.offlineRetry'))}</button>
 </div>
 <script>
   addEventListener('online', () => { location.href = '${HOME_URL}'; });
@@ -103,8 +106,8 @@ const OFFLINE_PAGE = 'data:text/html;charset=utf-8,' + encodeURIComponent(`<!doc
 
 // Nach mehreren Abstürzen: Hinweis OHNE automatisches Neuladen (sonst ginge
 // die Absturz-Schleife einfach alle 15 Sekunden weiter)
-const CRASH_PAGE = 'data:text/html;charset=utf-8,' + encodeURIComponent(`<!doctype html>
-<html lang="de"><head><meta charset="utf-8"><title>YT Music Desktop</title>
+const crashPage = () => 'data:text/html;charset=utf-8,' + encodeURIComponent(`<!doctype html>
+<html lang="${lang()}"><head><meta charset="utf-8"><title>YT Music Desktop</title>
 <style>
   html,body{height:100%;margin:0;background:#030303;color:#eee;font-family:system-ui,sans-serif}
   body{display:flex;align-items:center;justify-content:center;text-align:center}
@@ -112,10 +115,9 @@ const CRASH_PAGE = 'data:text/html;charset=utf-8,' + encodeURIComponent(`<!docty
   p{color:#aaa;margin:0 0 20px;max-width:440px}
   button{background:#fff;color:#000;border:0;border-radius:18px;padding:9px 20px;font-size:14px;cursor:pointer}
 </style></head><body><div>
-  <h1>YouTube Music ist mehrfach abgestürzt</h1>
-  <p>Die App hat das automatische Neuladen angehalten. Details stehen im Protokoll
-     (Menü Hilfe → Protokoll öffnen).</p>
-  <button onclick="location.href='${HOME_URL}'">Erneut versuchen</button>
+  <h1>${esc(t('win.crashHeading'))}</h1>
+  <p>${esc(t('win.crashText'))}</p>
+  <button onclick="location.href='${HOME_URL}'">${esc(t('win.crashRetry'))}</button>
 </div></body></html>`);
 
 // ---------------------------------------------------------------------------
@@ -136,7 +138,7 @@ function attachCrashRecovery(win) {
     crashTimes.push(now);
     if (crashTimes.length > 3) {
       log.error('Zu viele Abstürze hintereinander – kein automatischer Neustart');
-      wc.loadURL(CRASH_PAGE);
+      wc.loadURL(crashPage());
       return;
     }
     setTimeout(() => { if (!win.isDestroyed()) win.loadURL(HOME_URL); }, 1500);
@@ -152,9 +154,9 @@ function attachCrashRecovery(win) {
     if (win.isDestroyed() || !win.__unresponsive) { unresponsiveDialog = false; return; }
     const { response } = await dialog.showMessageBox(win, {
       type: 'warning',
-      title: 'YouTube Music reagiert nicht',
-      message: 'YouTube Music reagiert gerade nicht.',
-      buttons: ['Neu laden', 'Warten'],
+      title: t('win.unresponsiveTitle'),
+      message: t('win.unresponsiveMessage'),
+      buttons: [t('win.reload'), t('win.wait')],
       defaultId: 0,
       cancelId: 1
     });
@@ -169,7 +171,7 @@ function attachOfflineHandling(wc) {
   wc.on('did-fail-load', (event, code, desc, url, isMainFrame) => {
     if (!isMainFrame || code === -3) return; // -3 = abgebrochen, kein echter Fehler
     if (hostOf(url) !== 'music.youtube.com') return;
-    wc.loadURL(OFFLINE_PAGE);
+    wc.loadURL(offlinePage());
   });
 }
 

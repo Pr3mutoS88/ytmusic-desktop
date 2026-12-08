@@ -12,6 +12,7 @@ const { writeJson, readJson } = require('./storage');
 const log = require('./log');
 
 const DEFAULTS = {
+  language: 'auto', // 'auto' (Systemsprache), 'de' oder 'en'
   trackNotifications: true,
   pauseOnSuspend: true,
   showInTaskbar: false,

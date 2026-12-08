@@ -2,7 +2,7 @@
 
 An unofficial desktop client for YouTube Music on Linux, built with Electron.
 
-**Version 1.8.6** · © 2026 Maximilian Baumbach · [MIT License](LICENSE) · [Deutsch](README.de.md)
+**Version 1.9.0** · © 2026 Maximilian Baumbach · [MIT License](LICENSE) · [Deutsch](README.de.md)
 
 **[Product page & installation](https://pr3mutos88.github.io/ytmusic-desktop/)**
 
@@ -29,6 +29,8 @@ The user interface is currently in German. Album art in the screenshots is pixel
 - **Last.fm scrobbling:** follows Last.fm's rules, works offline (queued and sent later).
 - **Media keys** and desktop sound applets via MPRIS.
 - **Autostart:** optionally start hidden in the tray when you log in.
+- **English and German:** follows the system language; switch any time under
+  **Settings → Sprache / Language**. (YouTube Music itself uses your Google account's language.)
 - **Robust:** crash recovery, offline page with automatic reconnect, crash-safe settings,
   log file for troubleshooting.
 
@@ -109,7 +111,7 @@ Google blocks sign-ins inside embedded browsers ("This browser or app may not be
 secure"). The app therefore offers a transparent workaround:
 
 1. Sign in to music.youtube.com in **Firefox** as usual.
-2. In the app choose **Konto → Anmeldung aus Firefox übernehmen**
+2. In the app choose **Account → Import sign-in from Firefox**
    (press `Alt` to show the menu; also available in the tray menu).
 
 What happens exactly:
@@ -125,16 +127,16 @@ Please be aware: to make sign-in work, the app needs your full Google session co
 only YouTube ones. Anyone with access to your user account could use them – exactly as with
 Firefox, which stores the same cookies. The app's copy is encrypted via the system keyring.
 
-You can sign out at any time with **Konto → Abmelden**, which deletes the app's session.
+You can sign out at any time with **Account → Sign out**, which deletes the app's session.
 If Google signs the app out later, a notification guides you through signing in again.
 
 ## Last.fm
 
 1. Create a free API account: <https://www.last.fm/api/account/create>
    (any application name, other fields can stay empty).
-2. In the app open **Konto → Last.fm-Scrobbling einrichten …**, enter API key and shared
-   secret, click **Mit Last.fm verbinden**, allow access in the browser, then click
-   **Verbindung abschließen**.
+2. In the app open **Account → Set up Last.fm scrobbling …**, enter API key and shared
+   secret, click **Connect to Last.fm**, allow access in the browser, then click
+   **Finish connecting**.
 
 A track is scrobbled once it is longer than 30 seconds and has been played for at least
 half its length (or 4 minutes). Ads are ignored. The shared secret and session key are
@@ -155,7 +157,7 @@ encrypted with the system keyring (GNOME Keyring / KWallet) when available.
 
 ## Troubleshooting
 
-- **Log file:** menu **Hilfe → Protokoll öffnen**
+- **Log file:** menu **Help → Open log**
   (`~/.config/YT Music Desktop/logs/main.log`)
 - **Settings folder:** `~/.config/YT Music Desktop/`
 - **Icon not updated after an update:** `sudo gtk-update-icon-cache -f /usr/share/icons/hicolor`,

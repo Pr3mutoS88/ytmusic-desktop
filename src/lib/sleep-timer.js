@@ -6,6 +6,7 @@
 const ctx = require('./context');
 const player = require('./player');
 const { notify } = require('./notifications');
+const { t } = require('./i18n');
 
 const FADE_SECONDS = 10;
 
@@ -22,9 +23,9 @@ function remainingMinutes() {
 }
 
 function label() {
-  if (endOfTrack) return 'Sleep-Timer: Ende des Titels';
-  if (endsAt) return `Sleep-Timer: noch ${remainingMinutes()} min`;
-  return 'Sleep-Timer';
+  if (endOfTrack) return t('sleep.labelEndOfTrack');
+  if (endsAt) return t('sleep.labelRemaining', { minutes: remainingMinutes() });
+  return t('sleep.label');
 }
 
 function clear() {
@@ -41,7 +42,7 @@ async function fire(fadeSeconds = FADE_SECONDS) {
   clear();
   ctx.refreshMenus();
   await player.fadeOutAndPause(fadeSeconds);
-  notify({ title: 'Sleep-Timer', body: 'Wiedergabe pausiert. Gute Nacht! 🌙', duration: 5000 });
+  notify({ title: t('sleep.label'), body: t('sleep.paused'), duration: 5000 });
 }
 
 function startMinutes(minutes) {
@@ -52,21 +53,21 @@ function startMinutes(minutes) {
   timer = setTimeout(fire, Math.max(0, minutes * 60000 - FADE_SECONDS * 1000));
   menuTimer = setInterval(() => ctx.refreshMenus(), 60000); // Restzeit im Menü aktualisieren
   ctx.refreshMenus();
-  notify({ title: 'Sleep-Timer', body: `Die Musik pausiert in ${minutes} Minuten.` });
+  notify({ title: t('sleep.label'), body: t('sleep.startedMinutes', { minutes }) });
 }
 
 function startEndOfTrack() {
   clear();
   endOfTrack = true;
   ctx.refreshMenus();
-  notify({ title: 'Sleep-Timer', body: 'Die Musik pausiert nach dem aktuellen Titel.' });
+  notify({ title: t('sleep.label'), body: t('sleep.startedEndOfTrack') });
 }
 
 function cancel() {
   const was = isActive();
   clear();
   ctx.refreshMenus();
-  if (was) notify({ title: 'Sleep-Timer', body: 'Sleep-Timer ausgeschaltet.' });
+  if (was) notify({ title: t('sleep.label'), body: t('sleep.cancelled') });
 }
 
 function init() {
@@ -80,23 +81,23 @@ function init() {
       clear();
       ctx.refreshMenus();
       player.pause();
-      notify({ title: 'Sleep-Timer', body: 'Wiedergabe pausiert. Gute Nacht! 🌙', duration: 5000 });
+      notify({ title: t('sleep.label'), body: t('sleep.paused'), duration: 5000 });
     }
   });
 }
 
 function menuItems() {
   const opt = (minutes) => ({
-    label: `${minutes} Minuten`,
+    label: t('sleep.minutes', { minutes }),
     type: 'checkbox',
     checked: minutesChosen === minutes,
     click: () => startMinutes(minutes)
   });
   return [
     opt(15), opt(30), opt(45), opt(60), opt(90),
-    { label: 'Ende des aktuellen Titels', type: 'checkbox', checked: endOfTrack, click: startEndOfTrack },
+    { label: t('sleep.endOfTrack'), type: 'checkbox', checked: endOfTrack, click: startEndOfTrack },
     { type: 'separator' },
-    { label: 'Ausschalten', enabled: isActive(), click: cancel }
+    { label: t('sleep.off'), enabled: isActive(), click: cancel }
   ];
 }
 

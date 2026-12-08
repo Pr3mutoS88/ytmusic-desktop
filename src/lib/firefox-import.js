@@ -17,6 +17,7 @@ const settings = require('./settings');
 const { getSession } = require('./session');
 const { LOGIN_COOKIES } = require('./constants');
 const log = require('./log');
+const { t } = require('./i18n');
 
 const COOKIE_READER = `
 import sqlite3, shutil, tempfile, os, sys, json, re
@@ -72,12 +73,12 @@ function readFirefoxCookies(db) {
         if (err) {
           log.error('Firefox-Import fehlgeschlagen', err.message, stderr);
           if (err.code === 'ENOENT') {
-            return reject(new Error('Python 3 ist nicht installiert. Bitte im Terminal ausführen:\n\nsudo apt install python3'));
+            return reject(new Error(t('ff.errNoPython')));
           }
-          if (err.killed) return reject(new Error('Das Auslesen von Firefox hat zu lange gedauert. Bitte erneut versuchen.'));
-          return reject(new Error('Die Firefox-Cookies konnten nicht gelesen werden. Details stehen im Protokoll (Hilfe → Protokoll öffnen).'));
+          if (err.killed) return reject(new Error(t('ff.errTimeout')));
+          return reject(new Error(t('ff.errRead')));
         }
-        try { resolve(JSON.parse(stdout)); } catch (e) { reject(new Error('Unerwartete Antwort beim Lesen der Firefox-Cookies.')); }
+        try { resolve(JSON.parse(stdout)); } catch (e) { reject(new Error(t('ff.errUnexpected'))); }
       });
   });
 }
@@ -107,9 +108,9 @@ async function doImport() {
   if (!dbs.length) {
     dialog.showMessageBox(parent(), {
       type: 'warning',
-      title: 'Firefox nicht gefunden',
-      message: 'Es wurde kein Firefox-Profil gefunden.',
-      detail: 'Öffne Firefox, melde dich auf music.youtube.com an und versuche es dann erneut.'
+      title: t('ff.notFoundTitle'),
+      message: t('ff.notFoundMessage'),
+      detail: t('ff.notFoundDetail')
     });
     return false;
   }
@@ -122,16 +123,16 @@ async function doImport() {
       if (list.some((c) => LOGIN_COOKIES.includes(c.name))) { cookies = list; used = entry; break; }
     }
   } catch (err) {
-    dialog.showErrorBox('Import fehlgeschlagen', String(err.message || err));
+    dialog.showErrorBox(t('ff.importFailed'), String(err.message || err));
     return false;
   }
 
   if (!used) {
     dialog.showMessageBox(parent(), {
       type: 'warning',
-      title: 'Keine Anmeldung gefunden',
-      message: 'In Firefox ist niemand bei YouTube angemeldet.',
-      detail: 'Öffne in Firefox music.youtube.com, melde dich an und wähle danach hier erneut „Anmeldung aus Firefox übernehmen“.'
+      title: t('ff.noLoginTitle'),
+      message: t('ff.noLoginMessage'),
+      detail: t('ff.noLoginDetail')
     });
     return false;
   }
@@ -174,9 +175,9 @@ async function doImport() {
 
   dialog.showMessageBox(parent(), {
     type: 'info',
-    title: 'Anmeldung übernommen',
-    message: 'Deine YouTube-Anmeldung wurde aus Firefox übernommen.',
-    detail: `${ok} Cookies aus dem Profil „${used.profile}“ importiert. Du kannst Firefox weiter normal nutzen.`
+    title: t('ff.doneTitle'),
+    message: t('ff.doneMessage'),
+    detail: t('ff.doneDetail', { count: ok, profile: used.profile })
   });
   return true;
 }
@@ -189,16 +190,10 @@ function openFirefox() {
 async function offerFirefoxImport(reason) {
   const { response } = await dialog.showMessageBox(parent(), {
     type: 'question',
-    title: reason === 'logged-out' ? 'Von YouTube abgemeldet' : 'Google blockiert die Anmeldung',
-    message: reason === 'logged-out'
-      ? 'Du wurdest in der App von YouTube abgemeldet.'
-      : 'Google lässt die Anmeldung in dieser App nicht zu.',
-    detail:
-      'So meldest du dich (wieder) an:\n\n' +
-      '1. Öffne Firefox und melde dich auf music.youtube.com an.\n' +
-      '2. Klicke dann hier auf „Aus Firefox übernehmen“.\n\n' +
-      'Die App kopiert deine Sitzung aus Firefox – dein Passwort wird dabei nicht verwendet.',
-    buttons: ['Aus Firefox übernehmen', 'Firefox öffnen', 'Abbrechen'],
+    title: reason === 'logged-out' ? t('ff.loggedOutTitle') : t('ff.blockedTitle'),
+    message: reason === 'logged-out' ? t('ff.loggedOutMessage') : t('ff.blockedMessage'),
+    detail: t('ff.howTo'),
+    buttons: [t('ff.btnImport'), t('ff.btnOpenFirefox'), t('common.cancel')],
     defaultId: 0,
     cancelId: 2
   });
