@@ -163,6 +163,10 @@ function buildAppMenu() {
           checked: settings.get('trackNotifications'), click: (i) => notifications.setEnabled(i.checked)
         },
         {
+          label: t('menu.audioOnly'), type: 'checkbox',
+          checked: performance.isAudioOnly(), click: (i) => performance.setAudioOnly(i.checked)
+        },
+        {
           label: t('menu.pauseOnSuspend'), type: 'checkbox',
           checked: settings.get('pauseOnSuspend'), click: (i) => power.setEnabled(i.checked)
         },

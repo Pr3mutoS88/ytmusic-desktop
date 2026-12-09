@@ -2,8 +2,13 @@
 
 ## 1.9.2 – 2026-12-09
 
+- **Audio only (on by default):** music videos play as sound only, with the cover image in
+  place of the video. The video stream is requested in the smallest quality (144p) and
+  discarded instead of decoded, which removes almost all of the processor and graphics load –
+  the main fix for older computers. Switch off under **Settings → Audio only (no videos)**.
+  The song/video switch is hidden while it is on.
 - **Better playback on older computers.** New **Settings → Performance** menu:
-  - *Mode for older computers* (automatic, always on, off): videos are requested as H.264 up to
+  - *Mode for older computers* (automatic, always on, off; only matters with audio only off): videos are requested as H.264 up to
     720p / 30 fps instead of AV1 or VP9 in Full HD, which older processors cannot decode in real
     time (playback buffered and stalled). Audio is unchanged. Switches on automatically on
     processors without AVX2 or with at most two cores.

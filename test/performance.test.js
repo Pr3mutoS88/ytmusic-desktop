@@ -33,8 +33,9 @@ const e = require('electron');
   await flush();
 
   // 3) Modus für ältere Rechner: nur das Hauptfenster bekommt die Antwort
-  const handler = e.ipcMain._l['perf:light'];
-  const ask = (sender) => { const ev = { sender, returnValue: undefined }; handler(ev); return ev.returnValue; };
+  const handler = e.ipcMain._l['perf:mode'];
+  const ask = (sender) => { const ev = { sender, returnValue: undefined }; handler(ev); return ev.returnValue.light; };
+  const askAudio = (sender) => { const ev = { sender, returnValue: undefined }; handler(ev); return ev.returnValue.audioOnly; };
   perf.setLightMode('on');
   assert.strictEqual(settings.get('lightMode'), 'on');
   assert(global.__log.includes('reload'), 'Seite lädt neu, um Formate neu abzufragen');
@@ -45,6 +46,25 @@ const e = require('electron');
   perf.setLightMode('auto');
   assert.strictEqual(ask(ctx.mainWindow.webContents), perf.isOlderHardware());
   console.log('3 Modus für ältere Rechner schaltbar, nur fürs Hauptfenster: ok');
+
+  // 3b) Nur Ton: standardmäßig an, abschaltbar, nur fürs Hauptfenster
+  assert.strictEqual(askAudio(ctx.mainWindow.webContents), true, 'Standard: nur Ton');
+  assert.strictEqual(askAudio({ id: -1 }), false);
+  const reloads = global.__log.filter(l => l === 'reload').length;
+  perf.setAudioOnly(false);
+  await flush();
+  assert.strictEqual(askAudio(ctx.mainWindow.webContents), false);
+  assert.strictEqual(global.__log.filter(l => l === 'reload').length, reloads + 1, 'Seite lädt neu');
+  const audioItem = global.__appMenu.find(i => i.label === 'Einstellungen').submenu.find(i => i.label === 'Nur Ton (keine Videos)');
+  assert(audioItem && audioItem.checked === false, 'Menüpunkt Nur Ton');
+  perf.setAudioOnly(true);
+  // CSS wird nur auf music.youtube.com eingefügt
+  const css = [];
+  const wc = ctx.mainWindow.webContents;
+  wc.insertCSS = (c) => { css.push(c); return Promise.resolve(); };
+  wc.emit('dom-ready');
+  assert(css.some(c => c.includes('#song-video')), 'Videofläche ausgeblendet');
+  console.log('3b Nur Ton standardmäßig an, schaltbar, nur fürs Hauptfenster: ok');
 
   // 4) Menü zeigt Leistung mit drei Stufen und dem Schalter für die Grafik
   const settingsMenu = global.__appMenu.find(i => i.label === 'Einstellungen');

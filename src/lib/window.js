@@ -276,6 +276,8 @@ function createWindow({ show } = {}) {
   attachNavigationGuards(w);
   attachOfflineHandling(w.webContents);
   attachCrashRecovery(w);
+  // Nur Ton: Videofläche ausblenden, Titelbild zeigen
+  require('./performance').attachAudioOnlyCss(w.webContents);
 
   // Zoomstufe merken (auch Strg + Mausrad)
   w.webContents.on('did-finish-load', () => w.webContents.setZoomFactor(settings.get('zoomFactor') || 1));

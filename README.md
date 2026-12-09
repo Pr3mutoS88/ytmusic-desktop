@@ -28,6 +28,8 @@ The user interface is currently in German. Album art in the screenshots is pixel
 - **Pause on suspend:** music pauses when the computer goes to sleep.
 - **Last.fm scrobbling:** follows Last.fm's rules, works offline (queued and sent later).
 - **Media keys** and desktop sound applets via MPRIS.
+- **Audio only:** music videos play as sound only with the cover shown; the video is not
+  decoded and only the smallest quality is fetched. On by default, switch under **Settings**.
 - **Autostart:** optionally start hidden in the tray when you log in.
 - **English and German:** follows the system language; switch any time under
   **Settings → Sprache / Language**. (YouTube Music itself uses your Google account's language.)
@@ -160,7 +162,8 @@ encrypted with the system keyring (GNOME Keyring / KWallet) when available.
 - **Log file:** menu **Help → Open log**
   (`~/.config/YT Music Desktop/logs/main.log`)
 - **Settings folder:** `~/.config/YT Music Desktop/`
-- **Music stalls or keeps buffering on an older computer:** under **Settings → Performance**
+- **Music stalls or keeps buffering on an older computer:** keep **Settings → Audio only**
+  switched on (default). If you want videos, under **Settings → Performance**
   turn **Mode for older computers** to *Always on* (it switches on by itself on processors
   without AVX2, roughly before 2013, or with two cores). Videos then come as H.264 up to 720p,
   which old processors can decode. If that does not help, untick **Hardware acceleration**

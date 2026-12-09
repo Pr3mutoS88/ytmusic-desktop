@@ -77,6 +77,39 @@ function setLightMode(value) {
   log.info(`Modus für ältere Rechner: ${value} → ${isLight() ? 'an' : 'aus'}`);
 }
 
+// ---- Nur Ton ----------------------------------------------------------------
+
+const AUDIO_ONLY_CSS = `
+  ytmusic-player #song-video { visibility: hidden !important; }
+  ytmusic-player[video-mode] { background-color: transparent !important; }
+  ytmusic-player[video-mode] #song-image { display: block !important; visibility: visible !important; opacity: 1 !important; background: transparent !important; }
+  ytmusic-player[video-mode] #song-image img { object-fit: contain !important; }
+  ytmusic-av-toggle { display: none !important; }
+`;
+
+function isAudioOnly() {
+  return require('./settings').get('audioOnly') !== false;
+}
+
+function setAudioOnly(enabled) {
+  require('./settings').set('audioOnly', enabled);
+  ctx.refreshMenus();
+  const w = ctx.mainWindow;
+  if (w && !w.isDestroyed()) w.webContents.reload();
+  log.info(`Nur Ton: ${enabled ? 'an' : 'aus'}`);
+}
+
+const cssAttached = new WeakSet();
+function attachAudioOnlyCss(wc) {
+  if (cssAttached.has(wc)) return;
+  cssAttached.add(wc);
+  wc.on('dom-ready', () => {
+    let host = '';
+    try { host = new URL(wc.getURL()).hostname; } catch { /* egal */ }
+    if (host === 'music.youtube.com' && isAudioOnly()) wc.insertCSS(AUDIO_ONLY_CSS).catch(() => {});
+  });
+}
+
 // ---- Grafikbeschleunigung ---------------------------------------------------
 
 function loadStartup() {
@@ -164,16 +197,17 @@ function logHardware() {
 function init() {
   app.on('child-process-gone', (event, details) => onChildGone(details));
 
-  // Das Hauptfenster fragt beim Laden, ob es leichte Videoformate wählen soll
-  ipcMain.on('perf:light', (event) => {
+  // Das Hauptfenster fragt beim Laden: nur Ton? leichte Videoformate?
+  ipcMain.on('perf:mode', (event) => {
     const w = ctx.mainWindow;
-    event.returnValue = !!(w && !w.isDestroyed() && event.sender === w.webContents && isLight());
+    const own = !!(w && !w.isDestroyed() && event.sender === w.webContents);
+    event.returnValue = { light: own && isLight(), audioOnly: own && isAudioOnly() };
   });
 
   logHardware();
 }
 
 module.exports = {
-  applyEarly, init, isLight, lightChoice, setLightMode, isOlderHardware, cpuInfo,
+  applyEarly, init, isLight, isAudioOnly, setAudioOnly, attachAudioOnlyCss, lightChoice, setLightMode, isOlderHardware, cpuInfo,
   gpuEnabled, setGpuEnabled, gpuAutoOff: () => startup.gpuAutoOff, onChildGone
 };

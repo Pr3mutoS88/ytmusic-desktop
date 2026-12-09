@@ -29,6 +29,8 @@ Albumcover sind in den Screenshots verpixelt.
 - **Pause bei Standby:** Beim Ruhezustand pausiert die Musik.
 - **Last.fm-Scrobbling:** nach den Last.fm-Regeln, auch offline (wird nachgereicht).
 - **Medientasten** und Sound-Applets der Desktop-Umgebung über MPRIS.
+- **Nur Ton:** Musikvideos laufen als reiner Ton mit Titelbild; das Video wird nicht dekodiert
+  und nur in kleinster Qualität geladen. Standardmäßig an, umschaltbar unter **Einstellungen**.
 - **Autostart:** optional beim Anmelden still im Tray starten.
 - **Deutsch und Englisch:** richtet sich nach der Systemsprache, umstellbar jederzeit unter
   **Einstellungen → Sprache / Language**. (YouTube Music selbst nutzt die Sprache des Google-Kontos.)
@@ -166,8 +168,8 @@ Sitzungsschlüssel werden – sofern verfügbar – über den System-Schlüsselb
 - **Protokoll:** Menü **Hilfe → Protokoll öffnen**
   (`~/.config/YT Music Desktop/logs/main.log`)
 - **Einstellungsordner:** `~/.config/YT Music Desktop/`
-- **Musik stockt oder puffert ständig auf einem älteren Rechner:** unter **Einstellungen → Leistung**
-  den **Modus für ältere Rechner** auf *Immer an* stellen (er schaltet sich bei Prozessoren ohne
+- **Musik stockt oder puffert ständig auf einem älteren Rechner:** **Einstellungen → Nur Ton**
+  eingeschaltet lassen (Standard). Wer Videos möchte: unter **Einstellungen → Leistung** den **Modus für ältere Rechner** auf *Immer an* stellen (er schaltet sich bei Prozessoren ohne
   AVX2, etwa vor 2013, oder mit zwei Kernen selbst ein). Videos kommen dann als H.264 bis 720p,
   das schaffen auch alte Prozessoren. Hilft das nicht, **Grafikbeschleunigung** abwählen und die
   App neu starten. Im Protokoll stehen erkannter Prozessor und Grafikkarte.

@@ -62,8 +62,75 @@ function preferLightVideo() {
   }
 }
 
-let light = false;
-try { light = ipcRenderer.sendSync('perf:light') === true; } catch { /* Standard */ }
+// Nur Ton: YouTube Music schickt bei Musikvideos weiter Bild und Ton. Der
+// Videoteil wird hier angenommen und sofort verworfen, statt ihn zu
+// dekodieren – das spart fast die ganze Rechenleistung. Damit kaum Daten
+// fließen, wird die kleinste Videoqualität (144p) angefordert. Der Player
+// bekommt als "gepufferten Bereich" den des Tons, damit er normal weiterläuft.
+// Statt des (leeren) Videos zeigt der Player das Titelbild.
+function audioOnlyMode() {
+  if (window.__ytmdAudioOnly) return;
+  Object.defineProperty(window, '__ytmdAudioOnly', { value: true });
+  const audioOf = new WeakMap();
+  const emptyRanges = () => document.createElement('audio').buffered;
+  const smallestQuality = () => {
+    try {
+      const p = document.querySelector('#movie_player');
+      if (p && typeof p.setPlaybackQualityRange === 'function') p.setPlaybackQualityRange('tiny', 'tiny');
+    } catch { /* Player noch nicht bereit */ }
+  };
+  const original = MediaSource.prototype.addSourceBuffer;
+  MediaSource.prototype.addSourceBuffer = function addSourceBuffer(mime) {
+    if (!/^video\//i.test(String(mime))) {
+      const sb = original.call(this, mime);
+      audioOf.set(this, sb);
+      return sb;
+    }
+    smallestQuality();
+    const ms = this;
+    const events = new EventTarget();
+    let updating = false;
+    const stub = {
+      mode: 'segments', timestampOffset: 0, appendWindowStart: 0, appendWindowEnd: Infinity,
+      onupdatestart: null, onupdate: null, onupdateend: null, onerror: null, onabort: null,
+      get updating() { return updating; },
+      get buffered() { const a = audioOf.get(ms); return a ? a.buffered : emptyRanges(); },
+      get audioTracks() { return []; }, get videoTracks() { return []; }, get textTracks() { return []; },
+      appendBuffer() { finish(); },
+      remove() { finish(); },
+      abort() { updating = false; },
+      changeType() {},
+      addEventListener: events.addEventListener.bind(events),
+      removeEventListener: events.removeEventListener.bind(events),
+      dispatchEvent: events.dispatchEvent.bind(events)
+    };
+    function fire(name) {
+      const e = new Event(name);
+      events.dispatchEvent(e);
+      const handler = stub['on' + name];
+      if (typeof handler === 'function') handler.call(stub, e);
+    }
+    function finish() {
+      updating = true;
+      fire('updatestart');
+      setTimeout(() => { updating = false; fire('update'); fire('updateend'); }, 0);
+    }
+    return stub;
+  };
+
+  // Titelbild statt des leeren Videos
+  setInterval(() => {
+    const player = document.querySelector('ytmusic-player[video-mode]');
+    const img = player && player.querySelector('#song-image img');
+    const m = navigator.mediaSession && navigator.mediaSession.metadata;
+    if (!img || !m) return;
+    const art = (m.artwork || []).slice().sort((a, b) => (parseInt(b.sizes) || 0) - (parseInt(a.sizes) || 0))[0];
+    if (art && art.src && img.src !== art.src) img.src = art.src;
+  }, 1500);
+}
+
+let mode = { light: false, audioOnly: false };
+try { mode = ipcRenderer.sendSync('perf:mode') || mode; } catch { /* Standard */ }
 
 function runInPage(func) {
   if (contextBridge && typeof contextBridge.executeInMainWorld === 'function') {
@@ -74,4 +141,5 @@ function runInPage(func) {
 }
 
 runInPage(captureMediaActions);
-if (light) runInPage(preferLightVideo);
+if (mode.audioOnly === true) runInPage(audioOnlyMode);
+else if (mode.light === true) runInPage(preferLightVideo);
