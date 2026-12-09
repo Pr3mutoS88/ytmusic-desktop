@@ -15,6 +15,7 @@ const DEFAULTS = {
   language: 'auto', // 'auto' (Systemsprache), 'de' oder 'en'
   trackNotifications: true,
   pauseOnSuspend: true,
+  lightMode: 'auto', // Modus für ältere Rechner: 'auto', 'on', 'off'
   showInTaskbar: false,
   zoomFactor: 1,
   wasLoggedIn: false,

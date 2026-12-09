@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.9.2 – 2026-12-09
+
+- **Better playback on older computers.** New **Settings → Performance** menu:
+  - *Mode for older computers* (automatic, always on, off): videos are requested as H.264 up to
+    720p / 30 fps instead of AV1 or VP9 in Full HD, which older processors cannot decode in real
+    time (playback buffered and stalled). Audio is unchanged. Switches on automatically on
+    processors without AVX2 or with at most two cores.
+  - *Hardware acceleration* can be turned off (takes effect after a restart). After repeated
+    graphics crashes the app turns it off by itself and offers a restart.
+- The log now records processor, graphics card and the chosen performance settings.
+
 ## 1.9.1 – 2026-12-08
 
 - **No longer published under the MIT License.** From this version on: Copyright © 2026

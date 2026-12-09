@@ -6,7 +6,7 @@ class BrowserWindow extends EventEmitter { loadURL(u){log('winload', String(u).s
 const ipcHandlers={}, ipcListeners={};
 const cookiesEE = new EventEmitter(); cookiesEE.get=async()=>[{name:'SAPISID'}]; cookiesEE.set=async()=>{}; cookiesEE.flushStore=async()=>{};
 const ses={ setUserAgent(){}, webRequest:{onBeforeSendHeaders(f){ses._h=f;}}, setPermissionRequestHandler(f){ses._req=f;}, setPermissionCheckHandler(f){ses._check=f;}, setDevicePermissionHandler(f){ses._dev=f;}, cookies:cookiesEE, fetch:async()=>({ok:false}), clearStorageData:async()=>{}, clearCache:async()=>{} };
-const app = new EventEmitter(); Object.assign(app,{ getPath:()=>process.env.TESTDIR, getVersion:()=>require('../package.json').version, isPackaged:false, getAppPath:()=>'/x', quit(){log('quit')}, requestSingleInstanceLock:()=>true, whenReady:()=>Promise.resolve(), setDesktopName(){}, commandLine:{appendSwitch:(a,b)=>log('switch',a,b)} });
+const app = new EventEmitter(); Object.assign(app,{ getPath:()=>process.env.TESTDIR, getVersion:()=>require('../package.json').version, isPackaged:false, getAppPath:()=>'/x', quit(){log('quit')}, requestSingleInstanceLock:()=>true, whenReady:()=>Promise.resolve(), setDesktopName(){}, disableHardwareAcceleration(){log('gpu-off')}, relaunch(){log('relaunch')}, getGPUFeatureStatus:()=>({gpu_compositing:'enabled'}), getGPUInfo:()=>Promise.resolve({gpuDevice:[{vendorString:'Test',deviceString:'GPU'}]}), commandLine:{appendSwitch:(a,b)=>log('switch',a,b)} });
 class Notification extends EventEmitter { static isSupported(){return true;} constructor(o){super();this.o=o;} show(){log('notify',this.o.title,'|',this.o.body);} close(){} }
 let lastMenu=null;
 module.exports = {

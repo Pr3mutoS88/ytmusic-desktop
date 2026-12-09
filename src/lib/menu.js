@@ -16,6 +16,7 @@ const power = require('./power');
 const sleepTimer = require('./sleep-timer');
 const mini = require('./miniplayer');
 const lastfm = require('./lastfm');
+const performance = require('./performance');
 const { COPYRIGHT } = require('./constants');
 const { appIcon } = require('./util');
 const i18n = require('./i18n');
@@ -77,6 +78,29 @@ function setLanguage(value) {
   ctx.events.emit('language-changed');
   ctx.refreshMenus();
 }
+
+// Leistung: Modus für ältere Rechner und Grafikbeschleunigung
+const performanceItem = () => {
+  const chosen = performance.lightChoice();
+  const option = (value, label) => ({ label, type: 'radio', checked: chosen === value, click: () => performance.setLightMode(value) });
+  const detected = t(performance.isOlderHardware() ? 'perf.detectedOn' : 'perf.detectedOff');
+  return {
+    label: t('perf.menu'),
+    submenu: [
+      { label: t('perf.lightMode'), enabled: false },
+      option('auto', t('perf.auto', { state: detected })),
+      option('on', t('perf.on')),
+      option('off', t('perf.off')),
+      { type: 'separator' },
+      {
+        label: performance.gpuAutoOff() ? t('perf.gpuAutoOff') : t('perf.gpu'),
+        type: 'checkbox',
+        checked: performance.gpuEnabled(),
+        click: (i) => performance.setGpuEnabled(i.checked)
+      }
+    ]
+  };
+};
 
 const languageItem = () => {
   const chosen = i18n.getChoice();
@@ -151,6 +175,7 @@ function buildAppMenu() {
           checked: autostart.isEnabled(), click: (i) => autostart.setEnabled(i.checked)
         },
         { type: 'separator' },
+        performanceItem(),
         languageItem()
       ]
     },

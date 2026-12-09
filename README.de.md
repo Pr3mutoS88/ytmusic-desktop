@@ -2,7 +2,7 @@
 
 Inoffizieller Desktop-Client für YouTube Music unter Linux, gebaut mit Electron.
 
-**Version 1.9.1** · Copyright © 2026 Maximilian Baumbach · [English](README.md)
+**Version 1.9.2** · Copyright © 2026 Maximilian Baumbach · [English](README.md)
 
 **[Produktseite & Installation](https://pr3mutos88.github.io/ytmusic-desktop/)**
 
@@ -166,6 +166,11 @@ Sitzungsschlüssel werden – sofern verfügbar – über den System-Schlüsselb
 - **Protokoll:** Menü **Hilfe → Protokoll öffnen**
   (`~/.config/YT Music Desktop/logs/main.log`)
 - **Einstellungsordner:** `~/.config/YT Music Desktop/`
+- **Musik stockt oder puffert ständig auf einem älteren Rechner:** unter **Einstellungen → Leistung**
+  den **Modus für ältere Rechner** auf *Immer an* stellen (er schaltet sich bei Prozessoren ohne
+  AVX2, etwa vor 2013, oder mit zwei Kernen selbst ein). Videos kommen dann als H.264 bis 720p,
+  das schaffen auch alte Prozessoren. Hilft das nicht, **Grafikbeschleunigung** abwählen und die
+  App neu starten. Im Protokoll stehen erkannter Prozessor und Grafikkarte.
 - **Icon nach Update unverändert:** `sudo gtk-update-icon-cache -f /usr/share/icons/hicolor`,
   dann ab- und wieder anmelden.
 

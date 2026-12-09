@@ -45,6 +45,10 @@ if (process.platform === 'linux') {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
+  // Grafikbeschleunigung muss vor dem Start feststehen (ältere Hardware)
+  const performance = require('./lib/performance');
+  performance.applyEarly();
+
   const settings = require('./lib/settings');
   const { configureSession } = require('./lib/session');
   const win = require('./lib/window');
@@ -78,6 +82,7 @@ if (!app.requestSingleInstanceLock()) {
     sleepTimer.init();
     power.init();
     lastfm.init();
+    performance.init();
 
     menu.buildAppMenu();
     menu.createTray();

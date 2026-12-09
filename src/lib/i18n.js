@@ -167,6 +167,22 @@ const STRINGS = {
     'autostart.title': 'Autostart',
     'autostart.comment': 'YT Music Desktop beim Anmelden starten (im Tray)',
 
+    // Leistung
+    'perf.menu': 'Leistung',
+    'perf.lightMode': 'Modus für ältere Rechner',
+    'perf.auto': 'Automatisch ({state})',
+    'perf.detectedOn': 'hier an',
+    'perf.detectedOff': 'hier aus',
+    'perf.on': 'Immer an',
+    'perf.off': 'Aus',
+    'perf.gpu': 'Grafikbeschleunigung',
+    'perf.gpuAutoOff': 'Grafikbeschleunigung (wegen Abstürzen aus)',
+    'perf.restartMessage': 'Die Änderung wirkt nach einem Neustart der App.',
+    'perf.restartNow': 'Jetzt neu starten',
+    'perf.restartLater': 'Später',
+    'perf.gpuOffTitle': 'Grafikbeschleunigung abgeschaltet',
+    'perf.gpuOffBody': 'Die Grafik ist mehrmals abgestürzt. Klicke hier, um die App ohne Grafikbeschleunigung neu zu starten.',
+
     // Sprachnamen
     'lang.de': 'Deutsch',
     'lang.en': 'English'
@@ -315,6 +331,21 @@ const STRINGS = {
 
     'autostart.title': 'Autostart',
     'autostart.comment': 'Start YT Music Desktop at login (in tray)',
+
+    'perf.menu': 'Performance',
+    'perf.lightMode': 'Mode for older computers',
+    'perf.auto': 'Automatic ({state})',
+    'perf.detectedOn': 'on here',
+    'perf.detectedOff': 'off here',
+    'perf.on': 'Always on',
+    'perf.off': 'Off',
+    'perf.gpu': 'Hardware acceleration',
+    'perf.gpuAutoOff': 'Hardware acceleration (off after crashes)',
+    'perf.restartMessage': 'The change takes effect after restarting the app.',
+    'perf.restartNow': 'Restart now',
+    'perf.restartLater': 'Later',
+    'perf.gpuOffTitle': 'Hardware acceleration turned off',
+    'perf.gpuOffBody': 'The graphics process crashed several times. Click here to restart the app without hardware acceleration.',
 
     'lang.de': 'Deutsch',
     'lang.en': 'English'
