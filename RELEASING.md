@@ -58,6 +58,8 @@ gpg --batch --passphrase '' --quick-gen-key "YT Music Desktop Releases" ed25519 
 gpg --armor --export-secret-keys > ~/ytmusic-signierschluessel-PRIVAT.asc
 gpg --fingerprint
 gh secret set APT_SIGNING_KEY < ~/ytmusic-signierschluessel-PRIVAT.asc
+gpg --armor --export > build/apt-keyring.asc      # öffentlicher Teil, wird mit der App verteilt
+git add build/apt-keyring.asc && git commit -m "Signierschlüssel" && git push
 rm -rf "$GNUPGHOME"; unset GNUPGHOME
 ```
 
@@ -90,6 +92,47 @@ wget -qO /tmp/ytmusic-setup.sh https://pr3mutos88.github.io/ytmusic-desktop/setu
 sudo bash /tmp/ytmusic-setup.sh
 sudo mintupdate-automation upgrade enable   # optional: Updates ganz automatisch
 ```
+
+## Signierschlüssel sichern und wechseln
+
+Der private Schlüssel liegt als Secret `APT_SIGNING_KEY` bei GitHub. GitHub zeigt Secrets
+nie wieder an – eine Sicherung gibt es nur, wenn sie beim Erzeugen angelegt wurde.
+`build/apt-keyring.asc` enthält die öffentlichen Schlüssel; jedes App-Update schreibt sie
+auf den Rechnern nach `/etc/apt/keyrings/ytmusic-desktop.asc`. Dadurch geht ein Wechsel
+ohne Neueinrichtung der Rechner.
+
+**Schritt 1 – neuen Schlüssel erzeugen** (im Projektordner, auf einem eingerichteten Rechner):
+
+```bash
+bash scripts/new-signing-key.sh ~/Pfad/zum/Schlüsselordner
+git add build/apt-keyring.asc && git commit -m "Schlüsselwechsel: neuer Signierschlüssel" && git push
+gh workflow run release.yml -f force=true
+```
+
+Das Skript legt den neuen Schlüssel als Datei im Ordner ab (`…-PRIVAT.asc` und
+`…-oeffentlich.asc`), speichert ihn als Secret `APT_SIGNING_KEY_NEXT` und schreibt alten +
+neuen öffentlichen Schlüssel nach `build/apt-keyring.asc`. Ab jetzt wird mit beiden
+Schlüsseln signiert; das nächste Update trägt den neuen Schlüssel auf allen Rechnern ein.
+
+**Schritt 2 – alten Schlüssel stilllegen**, erst wenn jeder Rechner das Update hat. Prüfen:
+
+```bash
+gpg --show-keys /etc/apt/keyrings/ytmusic-desktop.asc | grep -c '^pub'    # muss 2 sein
+```
+
+Dann:
+
+```bash
+bash scripts/finish-key-rotation.sh ~/Pfad/zum/Schlüsselordner/ytmusic-desktop-signierschluessel-DATUM-PRIVAT.asc
+git add build/apt-keyring.asc && git commit -m "Schlüsselwechsel abgeschlossen" && git push
+gh workflow run release.yml -f force=true
+```
+
+Ein Rechner, der Schritt 1 verpasst hat, lehnt danach Updates ab; dort einmal die
+Einrichtung (`setup.sh`) erneut ausführen.
+
+**Sicherheitsnetz:** Passen Secrets und `build/apt-keyring.asc` nicht zusammen, bricht jedes
+Release ab (`scripts/import-signing-keys.sh`), statt Rechner auszusperren.
 
 ## Im Betrieb
 

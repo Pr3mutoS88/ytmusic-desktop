@@ -10,7 +10,7 @@
 set -euo pipefail
 
 REPO_URL="@REPO_URL@"
-FINGERPRINT="@FINGERPRINT@"
+FINGERPRINT="@FINGERPRINT@"   # ein oder mehrere (während eines Schlüsselwechsels)
 KEYRING="/etc/apt/keyrings/ytmusic-desktop.asc"
 SOURCES="/etc/apt/sources.list.d/ytmusic-desktop.sources"
 
@@ -38,15 +38,17 @@ trap 'rm -rf "$tmp"' EXIT
 echo "==> Lade den Signierschlüssel …"
 download "$REPO_URL/ytmusic-desktop.asc" "$tmp/key.asc"
 
-# Nur den erwarteten Schlüssel akzeptieren
-actual="$(gpg --batch --show-keys --with-colons "$tmp/key.asc" 2>/dev/null | awk -F: '/^fpr:/ {print $10; exit}')"
-if [ "$actual" != "$FINGERPRINT" ]; then
+# Nur die erwarteten Schlüssel akzeptieren – genau diese, keinen mehr
+expected="$(printf '%s\n' $FINGERPRINT | sort -u)"
+actual="$(gpg --batch --show-keys --with-colons "$tmp/key.asc" 2>/dev/null \
+  | awk -F: '/^(sec|pub):/ {p = 1; next} p && /^fpr:/ {print $10; p = 0}' | sort -u)"
+if [ -z "$actual" ] || [ "$actual" != "$expected" ]; then
   echo "!! Der Schlüssel passt nicht zum erwarteten Fingerprint – Abbruch."
-  echo "   erwartet: $FINGERPRINT"
-  echo "   erhalten: ${actual:-(keiner)}"
+  echo "   erwartet: $(echo $expected)"
+  echo "   erhalten: $(echo ${actual:-(keiner)})"
   exit 1
 fi
-echo "    Fingerprint geprüft: $FINGERPRINT"
+echo "    Fingerprint geprüft: $(echo $expected)"
 
 install -d -m 0755 /etc/apt/keyrings
 install -m 0644 "$tmp/key.asc" "$KEYRING"

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.9.6 – 2026-12-26
+
+- **Signing key rotation without re-setup.** The app package now carries the public keys of
+  the package repository and refreshes `/etc/apt/keyrings/ytmusic-desktop.asc` on install
+  (only on computers set up with `setup.sh`). During a rotation the repository is signed with
+  the old and the new key. Helper scripts: `scripts/new-signing-key.sh`,
+  `scripts/finish-key-rotation.sh`; see RELEASING.md.
+- Releases stop if the signing keys and the shipped keyring do not match.
+- Versions 1.9.3–1.9.5: Electron security updates.
+
 ## 1.9.2 – 2026-12-09
 
 - **Audio only (on by default):** music videos play as sound only, with the cover image in

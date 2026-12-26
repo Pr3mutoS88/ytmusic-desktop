@@ -2,13 +2,16 @@
 # Erzeugt aus fertigen .deb-Paketen eine signierte apt-Paketquelle.
 # Creates a signed apt repository from finished .deb packages.
 #
-#   scripts/build-apt-repo.sh <deb-ordner> <ziel-ordner> <basis-url> <gpg-fingerprint> [repo-url]
+#   scripts/build-apt-repo.sh <deb-ordner> <ziel-ordner> <basis-url> <gpg-fingerprints> [repo-url]
+#
+# <gpg-fingerprints>: ein Fingerprint oder mehrere, durch Leerzeichen getrennt
+# (während eines Schlüsselwechsels wird mit beiden Schlüsseln signiert).
 #
 # Ergebnis (wird z. B. auf GitHub Pages veröffentlicht):
 #   pool/main/*.deb
 #   dists/stable/main/binary-amd64/Packages(.gz)
 #   dists/stable/Release, InRelease (signiert), Release.gpg
-#   ytmusic-desktop.asc   öffentlicher Schlüssel
+#   ytmusic-desktop.asc   öffentliche Schlüssel
 #   setup.sh              Einrichtung pro Rechner (URL + Fingerprint eingesetzt)
 #   index.html, img/      Produktseite mit Screenshots (scripts/site-template.html,
 #                         docs/screenshots/)
@@ -17,14 +20,14 @@
 set -euo pipefail
 
 if [ "$#" -lt 4 ] || [ "$#" -gt 5 ]; then
-  echo "Aufruf: $0 <deb-ordner> <ziel-ordner> <basis-url> <gpg-fingerprint> [repo-url]" >&2
+  echo "Aufruf: $0 <deb-ordner> <ziel-ordner> <basis-url> <gpg-fingerprints> [repo-url]" >&2
   exit 2
 fi
 
 DEB_DIR="$1"
 OUT="$2"
 BASE_URL="${3%/}"
-FPR="$4"
+read -r -a FPRS <<<"${4//,/ }"
 REPO_URL="${5:-https://github.com}"
 REPO_URL="${REPO_URL%/}"
 SUITE="stable"
@@ -36,10 +39,21 @@ case "$BASE_URL" in
   https://*) ;;
   *) echo "Basis-URL muss mit https:// beginnen: $BASE_URL" >&2; exit 2 ;;
 esac
-if ! [[ "$FPR" =~ ^[0-9A-F]{40}$ ]]; then
-  echo "Fingerprint muss aus 40 Hex-Zeichen (Großbuchstaben) bestehen: $FPR" >&2
+if [ "${#FPRS[@]}" -eq 0 ]; then
+  echo "Mindestens ein Fingerprint nötig" >&2
   exit 2
 fi
+for f in "${FPRS[@]}"; do
+  if ! [[ "$f" =~ ^[0-9A-F]{40}$ ]]; then
+    echo "Fingerprint muss aus 40 Hex-Zeichen (Großbuchstaben) bestehen: $f" >&2
+    exit 2
+  fi
+done
+FPR_LIST="$(printf '%s\n' "${FPRS[@]}" | sort -u)"
+FPR_TEXT="$(echo $FPR_LIST)"
+SIGNERS=()
+for f in $FPR_LIST; do SIGNERS+=(--local-user "$f"); done
+primary_fprs() { awk -F: '/^(sec|pub):/ {p = 1; next} p && /^fpr:/ {print $10; p = 0}' | sort -u; }
 
 shopt -s nullglob
 debs=("$DEB_DIR"/*.deb)
@@ -76,27 +90,28 @@ gzip -9nk "$OUT/dists/$SUITE/$COMPONENT/binary-$ARCH/Packages"
     for f in "${files[@]}"; do printf ' %s %s %s\n' "$(sha256sum "$f" | cut -d' ' -f1)" "$(stat -c%s "$f")" "$f"; done
   } > Release
 
-  gpg --batch --yes --local-user "$FPR" --digest-algo SHA512 --clearsign -o InRelease Release
-  gpg --batch --yes --local-user "$FPR" --digest-algo SHA512 -abs -o Release.gpg Release
+  gpg --batch --yes "${SIGNERS[@]}" --digest-algo SHA512 --clearsign -o InRelease Release
+  gpg --batch --yes "${SIGNERS[@]}" --digest-algo SHA512 -abs -o Release.gpg Release
 )
 
 # Öffentlicher Schlüssel
-gpg --batch --armor --export "$FPR" > "$OUT/ytmusic-desktop.asc"
-exported="$(gpg --batch --show-keys --with-colons "$OUT/ytmusic-desktop.asc" | awk -F: '/^fpr:/ {print $10; exit}')"
-if [ "$exported" != "$FPR" ]; then
-  echo "Exportierter Schlüssel passt nicht zum Fingerprint ($exported ≠ $FPR)" >&2
+# shellcheck disable=SC2086
+gpg --batch --armor --export $FPR_LIST > "$OUT/ytmusic-desktop.asc"
+exported="$(gpg --batch --show-keys --with-colons "$OUT/ytmusic-desktop.asc" | primary_fprs)"
+if [ "$exported" != "$FPR_LIST" ]; then
+  echo "Exportierte Schlüssel passen nicht zu den Fingerprints ($(echo $exported) ≠ $FPR_TEXT)" >&2
   exit 1
 fi
 
 # Einrichtungsskript mit eingesetzter URL und Fingerprint
-sed -e "s#@REPO_URL@#${BASE_URL}#g" -e "s#@FINGERPRINT@#${FPR}#g" \
+sed -e "s#@REPO_URL@#${BASE_URL}#g" -e "s#@FINGERPRINT@#${FPR_TEXT}#g" \
   "$HERE/setup-apt-template.sh" > "$OUT/setup.sh"
 chmod 0644 "$OUT/setup.sh"
 
 # Produktseite mit Screenshots
 VERSION="$(dpkg-deb -f "${debs[0]}" Version)"
 sed -e "s#@VERSION@#${VERSION}#g" -e "s#@BASE_URL@#${BASE_URL}#g" \
-    -e "s#@REPO_URL@#${REPO_URL}#g" -e "s#@FINGERPRINT@#${FPR}#g" \
+    -e "s#@REPO_URL@#${REPO_URL}#g" -e "s#@FINGERPRINT@#${FPR_TEXT}#g" \
   "$HERE/site-template.html" > "$OUT/index.html"
 if grep -q '@[A-Z_]*@' "$OUT/index.html"; then
   echo "Produktseite enthält noch Platzhalter" >&2
@@ -108,4 +123,4 @@ if [ -d "$SHOTS" ]; then
   cp -- "$SHOTS"/*.png "$OUT/img/"
 fi
 
-echo "Paketquelle erstellt: $OUT (Version $VERSION, Schlüssel $FPR)"
+echo "Paketquelle erstellt: $OUT (Version $VERSION, Schlüssel $FPR_TEXT)"
