@@ -212,6 +212,10 @@ rm -f ~/.config/autostart/ytmusic-desktop.desktop
 rm -rf ~/.config/"YT Music Desktop"   # optional: Sitzung und Einstellungen löschen
 ```
 
-## Copyright
+---
 
-Copyright © 2026 Maximilian Baumbach
+© 2026 Maximilian Baumbach · Alle Rechte vorbehalten.
+
+Eigentümer und Ersteller von Programm, Skripten und Produktseite ist Maximilian Baumbach. Der Quellcode ist zur Ansicht veröffentlicht; es wird keine Lizenz erteilt. Vervielfältigung, Weitergabe oder Veränderung – auch auszugsweise – nur mit schriftlicher Zustimmung des Eigentümers.
+
+Für enthaltene Bausteine Dritter gelten deren eigene Lizenzen, siehe [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
