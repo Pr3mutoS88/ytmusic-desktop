@@ -15,8 +15,7 @@
     "start": "electron .",
     "test": "node test/run.js",
     "dist": "electron-builder --linux",
-    "dist:deb": "electron-builder --linux deb",
-    "dist:appimage": "electron-builder --linux AppImage"
+    "dist:deb": "electron-builder --linux deb"
   },
   "devDependencies": {
     "electron": "^45.8.2",
@@ -44,8 +43,7 @@
     "icon": "build/icon.png",
     "linux": {
       "target": [
-        "deb",
-        "AppImage"
+        "deb"
       ],
       "icon": "build/icons",
       "category": "AudioVideo;Audio;Player",

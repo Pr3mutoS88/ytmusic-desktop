@@ -1,5 +1,10 @@
 # Changelog
 
+## Next release
+
+- The AppImage is discontinued; the app is available as `.deb`, best through the package repository.
+- Uniform copyright notice: the published program may be used for private purposes.
+
 ## 1.9.6 – 2026-12-26
 
 - **Signing key rotation without re-setup.** The app package now carries the public keys of
