@@ -72,12 +72,7 @@ Das `.deb` von der Seite [Releases](../../releases) herunterladen und installier
 sudo apt install ./ytmusic-desktop_<version>_amd64.deb
 ```
 
-So installiert, gibt es **keine** automatischen Updates. Für andere Distributionen gibt es
-zusätzlich ein `AppImage`.
-
-> **AppImage unter Ubuntu 24.04 / Linux Mint 22:** AppImages starten dort wegen einer
-> AppArmor-Einschränkung oft nicht. **Nicht** mit `--no-sandbox` umgehen – das schaltet die
-> wichtigste Schutzschicht ab. Stattdessen das `.deb` verwenden.
+So installiert, gibt es **keine** automatischen Updates.
 
 ### Selbst bauen
 
@@ -216,6 +211,6 @@ rm -rf ~/.config/"YT Music Desktop"   # optional: Sitzung und Einstellungen lös
 
 © 2026 Maximilian Baumbach · Alle Rechte vorbehalten.
 
-Eigentümer und Ersteller von Programm, Skripten und Produktseite ist Maximilian Baumbach. Der Quellcode ist zur Ansicht veröffentlicht; es wird keine Lizenz erteilt. Vervielfältigung, Weitergabe oder Veränderung – auch auszugsweise – nur mit schriftlicher Zustimmung des Eigentümers.
+Eigentümer und Ersteller von Programm, Skripten und Produktseite ist Maximilian Baumbach. Das veröffentlichte Programm darf zum privaten Gebrauch genutzt werden. Der Quellcode ist zur Ansicht veröffentlicht; eine weitergehende Lizenz wird nicht erteilt. Vervielfältigung, Weitergabe oder Veränderung – auch auszugsweise – nur mit schriftlicher Zustimmung des Eigentümers.
 
 Für enthaltene Bausteine Dritter gelten deren eigene Lizenzen, siehe [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

@@ -13,7 +13,7 @@ Electron-Sicherheitsupdate
 Pull Request „electron-sicher“ ──► Tests grün? ──► automatisch übernommen
         │  Release-Workflow (täglich 03:17 UTC)
         ▼
-neue Version (z. B. 1.8.7) ──► GitHub-Release (.deb, AppImage, Prüfsummen)
+neue Version (z. B. 1.8.7) ──► GitHub-Release (.deb, Prüfsummen)
                            └─► signierte apt-Paketquelle auf GitHub Pages
         │
         ▼
