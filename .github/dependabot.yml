@@ -3,6 +3,7 @@
 #   geprüft und vom Workflow dependabot-automerge.yml nach grünen Tests
 #   automatisch übernommen; der Release-Workflow veröffentlicht sie nachts.
 # - Neue Hauptversionen kommen als eigener Pull Request zur Prüfung.
+# GitHub-Actions aktualisiert die wöchentliche Prüfung aller Projekte.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -16,8 +17,3 @@ updates:
       electron-sicher:
         patterns: ['electron', 'electron-builder']
         update-types: ['minor', 'patch']
-
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: weekly
