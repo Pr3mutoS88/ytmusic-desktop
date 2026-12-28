@@ -23,6 +23,7 @@
     "electron-builder": "^26.18.0"
   },
   "build": {
+    "afterPack": "scripts/third-party-notices.js",
     "appId": "local.ytmusic.desktop",
     "productName": "YT Music Desktop",
     "files": [

@@ -116,7 +116,7 @@ jobs:
 
       - name: Prüfsummen
         if: steps.plan.outputs.publish == 'true'
-        run: cd dist && sha256sum *.deb *.AppImage > SHA256SUMS.txt
+        run: cp THIRD-PARTY-NOTICES.md dist/ && cd dist && sha256sum *.deb *.AppImage THIRD-PARTY-NOTICES.md > SHA256SUMS.txt
 
       - name: Tag und GitHub-Release
         if: steps.plan.outputs.publish == 'true'
@@ -127,7 +127,7 @@ jobs:
           git tag "v$VERSION"
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "v$VERSION"
           gh release create "v$VERSION" \
-            dist/*.deb dist/*.AppImage dist/SHA256SUMS.txt \
+            dist/*.deb dist/*.AppImage dist/THIRD-PARTY-NOTICES.md dist/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" \
             --title "YT Music Desktop $VERSION" \
             --generate-notes
