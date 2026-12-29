@@ -51,6 +51,6 @@ gh secret set APT_SIGNING_KEY < "$PRIV"
 gh secret delete APT_SIGNING_KEY_NEXT
 
 echo
-echo "Fertig. Jetzt sofort hochladen (bis dahin bricht ein Release sicher ab):"
-echo "  git add build/apt-keyring.asc && git commit -m 'Schlüsselwechsel abgeschlossen' && git push"
-echo "  gh workflow run release.yml -f force=true"
+echo "Fertig. Jetzt sofort Version erhöhen und hochladen (bis dahin bricht ein Release sicher ab):"
+echo "  npm version patch --no-git-tag-version"
+echo "  git add package.json package-lock.json build/apt-keyring.asc && git commit -m 'Schlüsselwechsel abgeschlossen' && git push"

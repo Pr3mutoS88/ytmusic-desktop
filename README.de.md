@@ -2,7 +2,7 @@
 
 Inoffizieller Desktop-Client für YouTube Music unter Linux, gebaut mit Electron.
 
-**Version 1.9.2** · Copyright © 2026 Maximilian Baumbach · [English](README.md)
+**Version 1.9.8** · Copyright © 2026 Maximilian Baumbach · [English](README.md)
 
 **[Produktseite & Installation](https://pr3mutos88.github.io/ytmusic-desktop/)**
 
@@ -94,15 +94,15 @@ geänderte `package-lock.json` übernehmen.
 
 ### Wie Updates entstehen
 
-Electron erhält regelmäßig Sicherheitsupdates. Das Repository hält die App automatisch aktuell:
+Electron erhält regelmäßig Sicherheitsupdates. So kommen sie auf deinen Rechner:
 
-1. **Dependabot** prüft täglich auf neue Electron-Versionen derselben Hauptversion.
-2. Der Workflow **Dependabot-Updates übernehmen** führt die Tests aus und übernimmt das Update.
-3. Der Workflow **Release** baut nachts eine neue Version, legt ein GitHub-Release an und
+1. Eine wöchentliche Prüfung bereitet das Update als Pull Request vor und erhöht die Version.
+2. Der Workflow **Tests** prüft den Pull Request, der Eigentümer gibt ihn frei.
+3. Der Workflow **Release** erkennt die neue Version auf `main`, legt ein GitHub-Release an und
    aktualisiert die signierte Paketquelle auf GitHub Pages.
 4. Alle eingerichteten Rechner bekommen das Update über die Aktualisierungsverwaltung.
 
-Neue Electron-*Hauptversionen* kommen als eigener Pull Request und werden von Hand geprüft.
+Neue Electron-*Hauptversionen* kommen als eigener Pull Request.
 Einrichtung und Betrieb der Pipeline: [RELEASING.md](RELEASING.md).
 
 ## Anmeldung – und was die App dabei tut
@@ -188,11 +188,9 @@ test/                  automatische Tests mit nachgebautem Electron
 - `npm test` führt die Tests aus (ohne Bildschirm und ohne Electron-Download).
 - `NODE_PATH=$(npm root -g) node test/media-session.browser.js` führt zusätzlich einen Test
   in echtem Chromium aus (benötigt Playwright).
-- Releases entstehen automatisch (siehe „Wie Updates entstehen“). Für neue Funktionen die
-  Version in `package.json` von Hand erhöhen – der nächste Release übernimmt sie.
-  Sofort veröffentlichen: Actions → Release → „Run workflow“.
-- `scripts/build-apt-repo.sh` erzeugt die signierte Paketquelle, `scripts/release-plan.sh`
-  bestimmt die nächste Versionsnummer.
+- Eine neue Version in `package.json` auf `main` wird automatisch veröffentlicht
+  (siehe „Wie Updates entstehen“). Ohne neue Version wird nichts veröffentlicht.
+- `scripts/build-apt-repo.sh` erzeugt die signierte Paketquelle.
 
 ## Sicherheit
 
