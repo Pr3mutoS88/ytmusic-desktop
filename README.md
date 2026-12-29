@@ -2,7 +2,7 @@
 
 An unofficial desktop client for YouTube Music on Linux, built with Electron.
 
-**Version 1.9.2** · Copyright © 2026 Maximilian Baumbach · [Deutsch](README.de.md)
+**Version 1.9.8** · Copyright © 2026 Maximilian Baumbach · [Deutsch](README.de.md)
 
 **[Product page & installation](https://pr3mutos88.github.io/ytmusic-desktop/)**
 
@@ -91,15 +91,15 @@ Builds use `npm ci` exactly as pinned in `package-lock.json`, so newer Electron 
 
 ### How updates are made
 
-Electron ships security fixes regularly. The repository keeps the app up to date by itself:
+Electron ships security fixes regularly. This is how they reach your computer:
 
-1. **Dependabot** checks daily for new Electron releases within the same major version.
-2. The **Dependabot-Updates übernehmen** workflow runs the tests and merges the update.
-3. The **Release** workflow builds a new version at night, creates a GitHub release and
+1. A weekly check prepares the update as a pull request and raises the version.
+2. The **Tests** workflow checks the pull request; the maintainer reviews and merges it.
+3. The **Release** workflow notices the new version on `main`, creates a GitHub release and
    updates the signed package repository on GitHub Pages.
 4. Every computer set up with the repository receives the update through the Update Manager.
 
-New Electron *major* versions arrive as a separate pull request and are reviewed by hand.
+New Electron *major* versions arrive as a separate pull request.
 Setting up and running the pipeline: [RELEASING.md](RELEASING.md).
 
 ## Signing in – and what the app does
@@ -183,11 +183,9 @@ test/                  automated tests with a mocked Electron
 - `npm test` runs the test suite (no display or Electron download needed).
 - `NODE_PATH=$(npm root -g) node test/media-session.browser.js` runs an additional test in a
   real Chromium (requires Playwright).
-- Releases are created automatically (see “How updates are made”). For new features, raise the
-  version in `package.json` by hand – the next release picks it up. To publish right away:
-  Actions → Release → “Run workflow”.
-- `scripts/build-apt-repo.sh` builds the signed package repository, `scripts/release-plan.sh`
-  determines the next version number.
+- A new version in `package.json` on `main` is published automatically
+  (see “How updates are made”). Without a new version nothing is published.
+- `scripts/build-apt-repo.sh` builds the signed package repository.
 
 ## Security
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## Next release
+## 1.9.8 – 2026-12-29
 
 - The AppImage is discontinued; the app is available as `.deb`, best through the package repository.
 - Uniform copyright notice: the published program may be used for private purposes.

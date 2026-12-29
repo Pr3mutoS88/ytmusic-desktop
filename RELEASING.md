@@ -1,31 +1,27 @@
 # Releases & automatische Updates
 
-*English summary: releases are fully automated. Dependabot merges Electron security updates
-after green tests, a nightly workflow builds a new version and publishes a signed apt
-repository on GitHub Pages. The one-time setup below is needed once per repository.*
+*English summary: merging a new version into `main` publishes it. The release workflow builds
+the package, creates the GitHub release and publishes a signed apt repository on GitHub Pages.
+The one-time setup below is needed once per repository.*
 
 ## So läuft es
 
 ```
-Electron-Sicherheitsupdate
-        │  Dependabot (täglich 02:00)
+Änderung oder Sicherheitsupdate als Pull Request, Version in package.json erhöht
+        │  Tests grün, Freigabe durch Zusammenführen
         ▼
-Pull Request „electron-sicher“ ──► Tests grün? ──► automatisch übernommen
-        │  Release-Workflow (täglich 03:17 UTC)
-        ▼
-neue Version (z. B. 1.8.7) ──► GitHub-Release (.deb, Prüfsummen)
-                           └─► signierte apt-Paketquelle auf GitHub Pages
+Release-Workflow auf main ──► GitHub-Release (.deb, Prüfsummen)
+                          └─► signierte apt-Paketquelle auf GitHub Pages
         │
         ▼
 alle eingerichteten Rechner: Aktualisierungsverwaltung / apt upgrade
 ```
 
-- Ein Release entsteht nur, wenn sich seit dem letzten Release etwas an `package.json`,
-  `package-lock.json`, `src/` oder `build/` geändert hat.
-- Die Versionsnummer zählt automatisch hoch (1.8.6 → 1.8.7). Wird `package.json` von Hand
-  höher gesetzt (z. B. 1.9.0 für neue Funktionen), gilt diese Version.
-- Neue Electron-**Hauptversionen** (z. B. 46) kommen als eigener Pull Request und werden
-  **nicht** automatisch übernommen. Prüfen, testen, dann von Hand mergen.
+- Ein Release entsteht nur, wenn die Version in `package.json` neu ist. Ohne neue Version wird
+  beim Zusammenführen nichts veröffentlicht.
+- Version erhöhen: `npm version patch --no-git-tag-version` (ändert auch `package-lock.json`),
+  dazu `CHANGELOG.md` und die Versionsangabe in beiden READMEs.
+- Neue Electron-**Hauptversionen** (z. B. 46) kommen in einen eigenen Pull Request.
 - Sicherheitsprüfung: Schwachstellen in der App selbst stoppen jedes Release. Funde in
   Bauwerkzeugen (electron-builder) werden nur als Hinweis angezeigt.
 
@@ -79,7 +75,7 @@ gh api -X POST repos/pr3mutos88/ytmusic-desktop/pages -f build_type=workflow
 ### 5. Erstes Release starten
 
 ```bash
-gh workflow run release.yml -f force=true
+gh workflow run release.yml
 gh run watch
 ```
 
@@ -105,8 +101,8 @@ ohne Neueinrichtung der Rechner.
 
 ```bash
 bash scripts/new-signing-key.sh ~/Pfad/zum/Schlüsselordner
-git add build/apt-keyring.asc && git commit -m "Schlüsselwechsel: neuer Signierschlüssel" && git push
-gh workflow run release.yml -f force=true
+npm version patch --no-git-tag-version
+git add package.json package-lock.json build/apt-keyring.asc && git commit -m "Schlüsselwechsel: neuer Signierschlüssel" && git push
 ```
 
 Das Skript legt den neuen Schlüssel als Datei im Ordner ab (`…-PRIVAT.asc` und
@@ -124,8 +120,8 @@ Dann:
 
 ```bash
 bash scripts/finish-key-rotation.sh ~/Pfad/zum/Schlüsselordner/ytmusic-desktop-signierschluessel-DATUM-PRIVAT.asc
-git add build/apt-keyring.asc && git commit -m "Schlüsselwechsel abgeschlossen" && git push
-gh workflow run release.yml -f force=true
+npm version patch --no-git-tag-version
+git add package.json package-lock.json build/apt-keyring.asc && git commit -m "Schlüsselwechsel abgeschlossen" && git push
 ```
 
 Ein Rechner, der Schritt 1 verpasst hat, lehnt danach Updates ab; dort einmal die
@@ -136,11 +132,8 @@ Release ab (`scripts/import-signing-keys.sh`), statt Rechner auszusperren.
 
 ## Im Betrieb
 
-- **Sofort veröffentlichen** (z. B. nach einer Code-Änderung):
-  `gh workflow run release.yml` – ohne Änderungen seit dem letzten Release mit `-f force=true`.
+- **Release wiederholen**, wenn ein Lauf vor dem Anlegen des Releases fehlgeschlagen ist:
+  `gh workflow run release.yml`.
 - **Status ansehen:** `gh run list` oder im Browser unter *Actions*.
-- **Nach 60 Tagen ohne Aktivität** pausiert GitHub zeitgesteuerte Workflows in öffentlichen
-  Repositories. Da Dependabot regelmäßig Updates übernimmt, passiert das in der Praxis nicht;
-  falls doch: Actions → Release → „Enable workflow“.
-- **Neue Electron-Hauptversion:** Pull Request von Dependabot lokal testen
-  (`gh pr checkout <nr> && npm ci && npm test && npm start`), dann mergen.
+- **Neue Electron-Hauptversion:** Pull Request vorher lokal testen
+  (`gh pr checkout <nr> && npm ci && npm test && npm start`), dann zusammenführen.

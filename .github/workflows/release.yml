@@ -1,8 +1,7 @@
 name: Release
 
-# Veröffentlicht automatisch neue Versionen – nachts, sobald sich seit dem
-# letzten Release etwas an der App oder ihren Abhängigkeiten geändert hat
-# (typisch: ein Electron-Sicherheitsupdate, das Dependabot übernommen hat).
+# Veröffentlicht automatisch, sobald eine neue Version in package.json auf main
+# landet. Gibt es zu der Version schon ein Release, passiert nichts.
 #
 # Ergebnis:
 #   1. GitHub-Release mit .deb und Prüfsummen
@@ -13,14 +12,10 @@ name: Release
 # build/apt-keyring.asc (der öffentliche Teil, wird mit der App verteilt) und
 # Settings → Pages → Source: "GitHub Actions". Siehe RELEASING.md.
 on:
-  schedule:
-    - cron: '17 3 * * *'   # täglich 03:17 UTC
+  push:
+    branches: [main]
+    paths: ['package.json', '.github/workflows/release.yml']
   workflow_dispatch:
-    inputs:
-      force:
-        description: 'Auch ohne Änderungen neu veröffentlichen'
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -46,12 +41,20 @@ jobs:
         with:
           node-version: 22
 
-      - name: Gibt es etwas zu veröffentlichen?
+      - name: Gibt es diese Version schon?
         id: plan
-        env:
-          FORCE: ${{ inputs.force || 'false' }}
         run: |
-          bash scripts/release-plan.sh | tee -a "$GITHUB_OUTPUT"
+          version="$(node -p "require('./package.json').version")"
+          last="$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n1)"
+          publish=true
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            publish=false
+            echo "Version $version ist bereits veröffentlicht – nichts zu tun."
+          elif [ -n "$last" ] && dpkg --compare-versions "$version" lt "${last#v}"; then
+            echo "::error::Version $version ist niedriger als die veröffentlichte ${last#v}"
+            exit 1
+          fi
+          printf 'publish=%s\nversion=%s\n' "$publish" "$version" | tee -a "$GITHUB_OUTPUT"
 
       - name: Abhängigkeiten (feste Versionen)
         if: steps.plan.outputs.publish == 'true'
@@ -68,12 +71,6 @@ jobs:
       - name: Tests
         if: steps.plan.outputs.publish == 'true'
         run: npm test
-
-      - name: Version setzen
-        if: steps.plan.outputs.publish == 'true'
-        env:
-          VERSION: ${{ steps.plan.outputs.version }}
-        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
 
       # Vor dem Bauen: Schlüssel laden und prüfen, dass das Paket genau die
       # passenden öffentlichen Schlüssel an die Rechner verteilt
@@ -124,11 +121,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.plan.outputs.version }}
         run: |
-          git tag "v$VERSION"
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "v$VERSION"
           gh release create "v$VERSION" \
             dist/*.deb dist/THIRD-PARTY-NOTICES.md dist/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
             --title "YT Music Desktop $VERSION" \
             --generate-notes
 
